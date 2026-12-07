@@ -233,19 +233,52 @@ a {
 }
 
 .site-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  padding-block: 1rem 2rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.65rem;
+  padding-block: 1.4rem 2rem;
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 0.85rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.site-footer p {
+  max-width: 59rem;
+  margin: 0;
 }
 
 .site-footer a {
+  display: inline-block;
   color: var(--deep-teal);
   font-weight: 500;
+}
+
+.footer-sources {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-footer .footer-brand {
+  margin-block-start: 0.6rem;
+}
+
+.footer-brand a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 1rem;
+}
+
+.footer-brand img {
+  flex: none;
+  object-fit: contain;
 }
 
 html:has(.viewer[open]) {
