@@ -4,15 +4,18 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Archiwum nagrań ptaków odwiedzających przydomowy karmnik.">
-    <meta name="theme-color" content="#23382c">
+    <meta name="theme-color" content="#fffcf7">
     <title>Ptaki z karmnika | Programista na wsi</title>
     <link rel="canonical" href="https://strzelcu.github.io/karmnik/">
-    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./style.css?v=2">
+    <script src="./gallery.js" defer></script>
   </head>
   <body>
     <header class="masthead">
       <nav class="wrap navigation" aria-label="Nawigacja">
-        <a class="brand" href="https://strzelcu.github.io/">Programista na wsi</a>
+        <a class="brand" href="https://www.birdfy.com/" aria-label="Birdfy – strona producenta">
+          <img src="./assets/birdfy-logo.png" alt="Birdfy" width="190" height="64">
+        </a>
         <a class="back" href="https://strzelcu.github.io/projects"><span aria-hidden="true">←</span> Projekty</a>
       </nav>
     </header>
@@ -20,26 +23,21 @@
     <main>
       <header class="intro">
         <div class="wrap">
-          <h1>Ptaki <em>z karmnika</em></h1>
-          <p>Archiwum nagrań z przydomowej kamery.</p>
+          <h1>Ptaki <span>z karmnika</span></h1>
+          <p>Moje nagrania z przydomowej kamery.</p>
         </div>
       </header>
 
       <section class="wrap archive" aria-label="Nagrania z karmnika">
         <article class="recording" id="2026-02-24-sikora-bogatka" aria-labelledby="sikora-bogatka-title">
-          <video
-            class="player"
-            aria-labelledby="sikora-bogatka-title"
-            width="1920"
-            height="1080"
-            controls
-            playsinline
-            preload="none"
-            poster="./media/2026-02-24-sikora-bogatka.webp"
+          <a
+            class="recording-open"
+            href="./media/2026-02-24-sikora-bogatka.mp4"
+            aria-label="Odtwórz nagranie „Sikora bogatka”"
           >
-            <source src="./media/2026-02-24-sikora-bogatka.mp4" type="video/mp4">
-            <a href="./media/2026-02-24-sikora-bogatka.mp4">Otwórz nagranie w formacie MP4</a>
-          </video>
+            <img src="./media/2026-02-24-sikora-bogatka.webp" alt="" width="1280" height="720" loading="lazy">
+            <span class="play-icon" aria-hidden="true"></span>
+          </a>
           <div class="recording-details">
             <p class="recording-meta">
               <time datetime="2026-02-24">24 lutego 2026</time>
@@ -54,5 +52,36 @@
         </article>
       </section>
     </main>
+
+    <footer class="wrap site-footer">
+      <span>Galeria <a href="https://strzelcu.github.io/">Programisty na wsi</a></span>
+      <a href="https://www.birdfy.com/collections/birdfy-feeder">Karmniki i kamery Birdfy</a>
+    </footer>
+
+    <dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
+      <div class="viewer-header">
+        <div aria-live="polite" aria-atomic="true">
+          <span class="viewer-date"></span>
+          <h2 id="viewer-title"></h2>
+        </div>
+        <form method="dialog">
+          <button class="viewer-close" type="submit" aria-label="Zamknij nagranie" autofocus>
+            <span aria-hidden="true">×</span>
+          </button>
+        </form>
+      </div>
+      <div class="viewer-stage">
+        <video class="viewer-video" aria-labelledby="viewer-title" controls playsinline preload="none"></video>
+      </div>
+      <div class="viewer-navigation" role="group" aria-label="Przejdź do innego nagrania" hidden>
+        <button class="viewer-previous" type="button" aria-label="Poprzednie nagranie" aria-keyshortcuts="ArrowLeft">
+          <span aria-hidden="true">←</span> <span class="viewer-step-label">Poprzednie</span>
+        </button>
+        <span class="viewer-position"></span>
+        <button class="viewer-next" type="button" aria-label="Następne nagranie" aria-keyshortcuts="ArrowRight">
+          <span class="viewer-step-label">Następne</span> <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </dialog>
   </body>
 </html>

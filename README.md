@@ -7,7 +7,11 @@ GitHub Pages publikuje katalog `docs/` z gałęzi `main`. Strona, miniatury i fi
 ## Jak dodać nagranie
 
 1. Umieść film MP4 (H.264, dźwięk AAC) i miniaturę w `docs/media/`. Użyj nazwy zawierającej datę i krótki opis, np. `2026-02-24-sikora-bogatka.mp4`.
-2. Skopiuj blok `<article>` w `docs/index.html` i dodaj go przed starszymi nagraniami. Zaktualizuj identyfikatory, ścieżki, datę, tytuł i czas trwania. Tytuł nagrania prowadzi do jego stałego adresu w galerii.
+2. Skopiuj blok `<article>` w `docs/index.html` i dodaj go przed starszymi nagraniami. Zaktualizuj identyfikatory, ścieżki, etykietę miniatury, datę, tytuł i czas trwania. Tytuł prowadzi do stałego adresu nagrania, a miniatura otwiera odtwarzacz. Przy co najmniej dwóch klipach odtwarzacz automatycznie udostępnia strzałki, klawiaturę i gest przesunięcia.
 3. Wypchnij zmianę na `main`, żeby opublikować film.
 
 Do podglądu lokalnego uruchom `python3 -m http.server 3000 --directory docs` i otwórz `http://localhost:3000`.
+
+## Wygląd
+
+Paleta oraz [logo Birdfy](https://www.birdfy.com/cdn/shop/files/birdfy-logo-index.png?v=1783932655&width=190) pochodzą z motywu [strony producenta](https://www.birdfy.com/). Galeria korzysta z kroju [Poppins](https://fonts.google.com/specimen/Poppins) na [licencji SIL Open Font License](docs/assets/Poppins-OFL.txt).
