@@ -7,7 +7,7 @@ GitHub Pages publikuje katalog `docs/` z gałęzi `main`. Strona, miniatury i fi
 ## Jak dodać nagranie
 
 1. Umieść film MP4 (H.264, dźwięk AAC) i miniaturę w `docs/media/`. Użyj nazwy zawierającej datę i krótki opis, np. `2026-02-24-sikora-bogatka.mp4`.
-2. Skopiuj blok `<article>` w `docs/index.html` i dodaj go przed starszymi nagraniami. Zaktualizuj identyfikatory, ścieżki, etykietę miniatury, datę, tytuł i czas trwania. Tytuł prowadzi do stałego adresu nagrania, a miniatura otwiera odtwarzacz. Przesunięcie w bok po obrazie przewija pojedynczy film o 5 sekund. Przy co najmniej dwóch klipach ten sam gest, przyciski i strzałki na klawiaturze przełączają nagrania.
+2. Skopiuj blok `<article>` w `docs/index.html` i dodaj go przed starszymi nagraniami. Zaktualizuj identyfikatory, ścieżki, etykietę miniatury, datę, tytuł i czas trwania. Tytuł prowadzi do stałego adresu nagrania, a miniatura otwiera odtwarzacz. Kliknięcie lub dotknięcie obrazu przełącza widoczność sterowania. Przy co najmniej dwóch klipach gest przesunięcia w bok, przyciski i strzałki na klawiaturze przełączają nagrania.
 3. Wypchnij zmianę na `main`, żeby opublikować film.
 
 Do podglądu lokalnego uruchom `python3 -m http.server 3000 --directory docs` i otwórz `http://localhost:3000`.

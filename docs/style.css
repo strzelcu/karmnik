@@ -333,6 +333,7 @@ html:has(.viewer[open]) {
   font: inherit;
   font-weight: 500;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .viewer button:hover {
@@ -357,30 +358,104 @@ html:has(.viewer[open]) {
   background: #042e33;
 }
 
-.viewer-gesture-area {
-  position: absolute;
-  /* Keep the native playback controls below the gesture area. */
-  inset: 0 0 min(4.5rem, 42%) 0;
-  touch-action: pan-y pinch-zoom;
-  user-select: none;
-  cursor: grab;
-}
-
-.viewer-gesture-area:active {
-  cursor: grabbing;
-}
-
 .viewer-video {
   display: block;
   width: 100%;
   max-height: min(58dvh, 37rem);
   aspect-ratio: 16 / 9;
   object-fit: contain;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  cursor: pointer;
 }
 
-.viewer-video:focus-visible {
-  outline-color: var(--bright-teal);
+.viewer-stage:focus-visible {
+  outline: 3px solid var(--bright-teal);
   outline-offset: -4px;
+}
+
+.viewer-controls {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1rem 0.75rem 0.65rem;
+  background: linear-gradient(transparent, #071c1ce8 34%);
+  color: var(--paper);
+}
+
+.viewer-timeline {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.25rem;
+}
+
+.viewer-seek {
+  flex: 1;
+  min-width: 0;
+  height: 1.75rem;
+  margin: 0;
+  accent-color: var(--bright-teal);
+  cursor: pointer;
+}
+
+.viewer-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.viewer-time {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.viewer-play {
+  margin-inline-end: auto;
+}
+
+.viewer-controls button {
+  padding: 0.35rem 0.55rem;
+  border-color: #ffffff55;
+  border-radius: 0.55rem;
+  background: #042e33;
+  color: var(--paper);
+  font-size: 0.75rem;
+}
+
+.viewer-controls button:hover {
+  border-color: var(--bright-teal);
+  background: var(--deep-teal);
+}
+
+.viewer-controls :is(button, input):focus-visible {
+  outline: 2px solid var(--bright-teal);
+  outline-offset: 2px;
+}
+
+.viewer.viewer-expanded {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.viewer.viewer-expanded > :not(.viewer-stage) {
+  display: none;
+}
+
+:is(.viewer-stage:fullscreen, .viewer-expanded .viewer-stage) {
+  width: 100%;
+  height: 100%;
+  background: #061414;
+}
+
+:is(.viewer-stage:fullscreen, .viewer-expanded .viewer-stage) .viewer-video {
+  height: 100%;
+  max-height: none;
 }
 
 .viewer-navigation:not([hidden]) {
