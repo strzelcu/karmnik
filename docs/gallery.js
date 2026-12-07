@@ -11,13 +11,18 @@ if (typeof viewer.showModal === 'function') {
   const video = viewer.querySelector('video')
   const title = viewer.querySelector('#viewer-title')
   const date = viewer.querySelector('.viewer-date')
-  const stage = viewer.querySelector('.viewer-stage')
+  const gestureArea = viewer.querySelector('.viewer-gesture-area')
+  const gestureHint = viewer.querySelector('.viewer-gesture-hint')
   const navigation = viewer.querySelector('.viewer-navigation')
   const position = viewer.querySelector('.viewer-position')
+  const seekStep = 5
   let activeIndex = 0
-  let swipeStart
+  let gestureStart
 
   navigation.hidden = recordings.length < 2
+  gestureHint.textContent = navigation.hidden
+    ? `Przesuń w bok po obrazie, aby przewinąć film o ${seekStep} s.`
+    : 'Przesuń w bok po obrazie, aby zmienić nagranie.'
 
   function showRecording(index, play) {
     const recording = recordings[index]
@@ -61,30 +66,43 @@ if (typeof viewer.showModal === 'function') {
     }
   })
 
-  stage.addEventListener('pointerdown', (event) => {
-    // Leave the bottom edge of the player to the native controls.
-    if (
-      navigation.hidden || event.pointerType !== 'touch' || !event.isPrimary ||
-      event.clientY >= stage.getBoundingClientRect().bottom - 56
-    ) return
-    swipeStart = { id: event.pointerId, x: event.clientX, y: event.clientY }
+  gestureArea.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0) return
+    gestureStart = { id: event.pointerId, x: event.clientX, y: event.clientY }
+    gestureArea.setPointerCapture(event.pointerId)
   })
 
-  stage.addEventListener('pointerup', (event) => {
-    if (event.pointerId !== swipeStart?.id) return
-    const x = event.clientX - swipeStart.x
-    const y = event.clientY - swipeStart.y
-    swipeStart = undefined
-    if (Math.abs(x) >= 48 && Math.abs(x) > 1.4 * Math.abs(y)) {
-      moveRecording(x < 0 ? 1 : -1)
+  gestureArea.addEventListener('pointerup', (event) => {
+    if (event.pointerId !== gestureStart?.id) return
+    const x = event.clientX - gestureStart.x
+    const y = event.clientY - gestureStart.y
+    gestureStart = undefined
+
+    if (Math.abs(x) >= 40 && Math.abs(x) > 1.4 * Math.abs(y)) {
+      const direction = x < 0 ? 1 : -1
+      if (navigation.hidden) {
+        const end = Number.isFinite(video.duration) ? video.duration : Infinity
+        video.currentTime = Math.max(0, Math.min(end, video.currentTime + direction * seekStep))
+      } else {
+        moveRecording(direction)
+      }
+    } else if (Math.abs(x) < 10 && Math.abs(y) < 10) {
+      if (video.paused) {
+        if (video.currentTime >= video.duration) video.currentTime = 0
+        video.play().catch(() => {})
+      } else {
+        video.pause()
+      }
     }
   })
 
-  stage.addEventListener('pointercancel', () => { swipeStart = undefined })
+  gestureArea.addEventListener('lostpointercapture', (event) => {
+    if (event.pointerId === gestureStart?.id) gestureStart = undefined
+  })
 
   viewer.addEventListener('close', () => {
     if (viewer.open) return
-    swipeStart = undefined
+    gestureStart = undefined
     video.pause()
     video.removeAttribute('src')
     video.removeAttribute('poster')

@@ -353,8 +353,21 @@ html:has(.viewer[open]) {
 }
 
 .viewer-stage {
+  position: relative;
   background: #042e33;
+}
+
+.viewer-gesture-area {
+  position: absolute;
+  /* Keep the native playback controls below the gesture area. */
+  inset: 0 0 min(4.5rem, 42%) 0;
   touch-action: pan-y pinch-zoom;
+  user-select: none;
+  cursor: grab;
+}
+
+.viewer-gesture-area:active {
+  cursor: grabbing;
 }
 
 .viewer-video {
@@ -401,6 +414,18 @@ html:has(.viewer[open]) {
   color: var(--muted);
   font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
+}
+
+.viewer-gesture-hint {
+  margin: 0;
+  padding: 0.6rem 0.75rem 0.75rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.viewer-navigation:not([hidden]) + .viewer-gesture-hint {
+  padding-block-start: 0;
 }
 
 @media (max-width: 46rem) {
