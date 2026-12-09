@@ -227,7 +227,15 @@ if (typeof viewer.showModal === 'function') {
     video.controls = false
     showControls()
   })
-  for (const event of ['play', 'pause', 'ended']) video.addEventListener(event, updatePlayback)
+  for (const event of ['play', 'pause']) video.addEventListener(event, updatePlayback)
+  video.addEventListener('ended', () => {
+    const nextIndex = activeIndex + 1
+    if (viewer.open && video.ended && nextIndex < recordings.length) {
+      showRecording(nextIndex, true)
+    } else {
+      updatePlayback()
+    }
+  })
   for (const event of ['durationchange', 'timeupdate']) video.addEventListener(event, updateProgress)
   video.addEventListener('volumechange', () => {
     soundButton.textContent = video.muted ? 'Włącz dźwięk' : 'Wycisz'
