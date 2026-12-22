@@ -1,4 +1,4 @@
-# Ptaki z karmnika
+# Karmnikowe perypetie
 
 Archiwum nagrań z przydomowej kamery. [Otwórz galerię](https://strzelcu.github.io/karmnik/)
 
