@@ -3,6 +3,9 @@ const viewer = document.querySelector('#viewer')
 if (typeof viewer.showModal === 'function') {
   const recordings = Array.from(document.querySelectorAll('.recording'), (card) => ({
     link: card.querySelector('.recording-open'),
+    numberLink: card.querySelector('.recording-number'),
+    copyButton: card.querySelector('.recording-copy'),
+    copyStatus: card.querySelector('.recording-copy-status'),
     poster: card.querySelector('img'),
     date: card.querySelector('time'),
     title: card.querySelector('h2').textContent.trim(),
@@ -115,7 +118,9 @@ if (typeof viewer.showModal === 'function') {
   function showRecording(index, play) {
     const recording = recordings[index]
     activeIndex = index
-    title.textContent = recording.title
+    title.textContent = recording.numberLink
+      ? `${recording.numberLink.textContent.trim()} ${recording.title}`
+      : recording.title
     date.textContent = recording.date.textContent
     position.textContent = `${index + 1} / ${recordings.length}`
 
@@ -135,12 +140,39 @@ if (typeof viewer.showModal === 'function') {
     showRecording(index, !video.paused)
   }
 
-  recordings.forEach(({ link }, index) => {
-    link.setAttribute('aria-haspopup', 'dialog')
-    link.addEventListener('click', (event) => {
-      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-      event.preventDefault()
+  function showLinkedRecording() {
+    const index = recordings.findIndex(({ numberLink }) => numberLink?.hash === location.hash)
+    if (index === -1) {
+      if (viewer.open) viewer.close()
+    } else if (!viewer.open || index !== activeIndex) {
       showRecording(index, true)
+    }
+  }
+
+  recordings.forEach(({ link, numberLink, copyButton, copyStatus }, index) => {
+    for (const trigger of [link, numberLink].filter(Boolean)) {
+      trigger.setAttribute('aria-haspopup', 'dialog')
+      trigger.addEventListener('click', (event) => {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        if (trigger === numberLink && location.hash !== numberLink.hash) {
+          history.pushState(null, '', numberLink.href)
+        }
+        showRecording(index, true)
+      })
+    }
+
+    if (!numberLink || !copyButton || !copyStatus) return
+    copyButton.setAttribute('aria-label', `Kopiuj link do filmu ${numberLink.textContent.trim()}`)
+    copyButton.hidden = false
+    copyButton.addEventListener('click', async () => {
+      copyStatus.textContent = ''
+      try {
+        await navigator.clipboard.writeText(numberLink.href)
+        copyStatus.textContent = 'Skopiowano link.'
+      } catch {
+        window.prompt('Skopiuj link do filmu', numberLink.href)
+      }
     })
   })
 
@@ -262,4 +294,7 @@ if (typeof viewer.showModal === 'function') {
     video.removeAttribute('poster')
     video.load()
   })
+
+  window.addEventListener('hashchange', showLinkedRecording)
+  showLinkedRecording()
 }
