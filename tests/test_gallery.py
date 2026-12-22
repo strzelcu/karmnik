@@ -1,0 +1,300 @@
+import re
+import unittest
+from contextlib import suppress
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+
+SITE_DIRECTORY = Path(__file__).resolve().parents[1] / "docs"
+GALLERY_PATH = "/karmnik/"
+
+
+class GalleryRequestHandler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        byte_range = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
+        if not byte_range or not self.path.startswith(f"{GALLERY_PATH}media/"):
+            return super().do_GET()
+
+        video = Path(self.translate_path(self.path))
+        if video.suffix != ".mp4" or not video.is_file():
+            return super().do_GET()
+
+        # GitHub Pages serves byte ranges for MP4s, including when a viewer seeks.
+        size = video.stat().st_size
+        start = int(byte_range[1])
+        end = min(int(byte_range[2]) if byte_range[2] else size - 1, size - 1)
+        if start > end:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{size}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
+        length = end - start + 1
+        self.send_response(206)
+        self.send_header("Content-Type", "video/mp4")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Content-Length", str(length))
+        self.end_headers()
+        with video.open("rb") as media, suppress(BrokenPipeError, ConnectionResetError):
+            media.seek(start)
+            self.wfile.write(media.read(length))
+
+    def send_head(self):
+        if not self.path.startswith(GALLERY_PATH):
+            self.send_error(404)
+            return None
+        return super().send_head()
+
+    def translate_path(self, path):
+        return super().translate_path(path.removeprefix(GALLERY_PATH))
+
+    def log_message(self, *_):
+        pass
+
+
+class GalleryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        handler = partial(GalleryRequestHandler, directory=SITE_DIRECTORY)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        cls.addClassCleanup(server.server_close)
+        Thread(target=server.serve_forever, daemon=True).start()
+        cls.addClassCleanup(server.shutdown)
+        cls.gallery_url = f"http://127.0.0.1:{server.server_port}{GALLERY_PATH}"
+
+        playwright = sync_playwright().start()
+        cls.addClassCleanup(playwright.stop)
+        cls.browser = playwright.chromium.launch()
+        cls.addClassCleanup(cls.browser.close)
+
+    def new_page(self, **context_options):
+        context = self.browser.new_context(**context_options)
+        self.addCleanup(context.close)
+        page = context.new_page()
+        page.set_default_timeout(10_000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        self.addCleanup(self.assertEqual, errors, [], "Uncaught JavaScript errors")
+        return page
+
+    def recordings(self, page):
+        return page.locator(".recording").evaluate_all(
+            """cards => cards.map(card => ({
+                id: card.id,
+                title: card.querySelector('h2').textContent.trim(),
+                number: card.querySelector('.recording-number').hash,
+                source: card.querySelector('.recording-open').href
+            }))"""
+        )
+
+    def expect_recording(self, page, recording):
+        expect(page.get_by_role("dialog")).to_be_visible()
+        expect(page.locator("#viewer-title")).to_have_text(
+            f"{recording['number']} {recording['title']}"
+        )
+        expect(page.locator(".viewer-video")).to_have_attribute("src", recording["source"])
+
+    def wait_for_playback(self, page):
+        page.wait_for_function(
+            """() => {
+                const video = document.querySelector('.viewer-video')
+                return !video.paused && video.currentTime > 0
+            }"""
+        )
+
+    def test_gallery_serves_numbered_cards_and_thumbnails(self):
+        page = self.new_page()
+        page.goto(self.gallery_url)
+        cards = page.locator(".recording")
+        self.assertGreaterEqual(cards.count(), 2)
+        expect(page.get_by_role("heading", level=1)).to_be_visible()
+        expect(page.locator(".brand")).to_have_js_property("href", self.gallery_url)
+        expect(page.locator('.site-footer a[href="https://strzelcu.github.io/"]')).to_be_visible()
+        expect(page.locator('.site-footer a[href="https://www.birdfy.com/"]')).to_be_visible()
+
+        ids = page.locator("[id]").evaluate_all("elements => elements.map(element => element.id)")
+        self.assertEqual(len(ids), len(set(ids)), "Duplicate IDs in the gallery")
+        for card in cards.all():
+            number = card.locator(".recording-number")
+            fragment = number.get_attribute("href")
+            with self.subTest(number=fragment):
+                self.assertRegex(fragment, r"^#[1-9]\d*$")
+                expect(number).to_have_text(fragment)
+                expect(card.locator(".recording-open")).to_have_attribute("id", fragment[1:])
+                expect(card.locator("h2 a")).to_have_attribute("href", f"#{card.get_attribute('id')}")
+                expect(card.locator(".description")).to_have_text(re.compile(r"\S"))
+                expect(card.get_by_role("button", name=f"Kopiuj link do filmu {fragment}")).to_be_visible()
+
+        page.locator(".brand img, .recording-open img").evaluate_all(
+            """images => Promise.all(images.map(image => {
+                image.loading = 'eager'
+                return image.decode()
+            }))"""
+        )
+
+    def test_numbered_links_play_their_recordings(self):
+        page = self.new_page()
+        page.goto(self.gallery_url)
+        recordings = self.recordings(page)
+        self.assertTrue(recordings)
+        for recording in recordings:
+            with self.subTest(number=recording["number"]):
+                self.assertTrue(recording["source"].startswith(self.gallery_url + "media/"))
+                page.goto(self.gallery_url + recording["number"])
+                self.expect_recording(page, recording)
+                if page.locator(".viewer-video").evaluate("video => video.paused"):
+                    page.get_by_role("button", name="Odtwórz", exact=True).click()
+                self.wait_for_playback(page)
+
+    def test_copy_link_and_navigate_browser_history(self):
+        page = self.new_page(permissions=["clipboard-read", "clipboard-write"])
+        page.goto(self.gallery_url)
+        recording = self.recordings(page)[0]
+        number = recording["number"]
+        address = self.gallery_url + number
+        card = page.locator(".recording").filter(
+            has=page.get_by_role("link", name=f"Odtwórz film {number}", exact=True)
+        )
+        card.get_by_role("button", name=f"Kopiuj link do filmu {number}").click()
+        expect(card.get_by_role("status")).to_have_text("Skopiowano link.")
+        self.assertEqual(page.evaluate("navigator.clipboard.readText()"), address)
+
+        card.get_by_role("link", name=f"Odtwórz film {number}", exact=True).press("Enter")
+        expect(page).to_have_url(address)
+        self.expect_recording(page, recording)
+        page.go_back()
+        expect(page.locator("#viewer")).to_be_hidden()
+        page.go_forward()
+        self.expect_recording(page, recording)
+        page.goto(f"{self.gallery_url}#{recording['id']}")
+        expect(page.locator("#viewer")).to_be_hidden()
+
+    def test_copy_link_offers_manual_copy_when_clipboard_is_unavailable(self):
+        page = self.new_page()
+        page.add_init_script(
+            """Object.defineProperty(navigator, 'clipboard', {
+                value: { writeText: async () => { throw new Error('Clipboard unavailable') } }
+            })"""
+        )
+        page.goto(self.gallery_url)
+        number = self.recordings(page)[0]["number"]
+        prompts = []
+
+        def capture_prompt(dialog):
+            prompts.append((dialog.type, dialog.default_value))
+            dialog.dismiss()
+
+        page.on("dialog", capture_prompt)
+        page.get_by_role("button", name=f"Kopiuj link do filmu {number}", exact=True).click()
+        self.assertEqual(prompts, [("prompt", self.gallery_url + number)])
+
+    def test_custom_playback_controls(self):
+        page = self.new_page()
+        page.goto(self.gallery_url)
+        page.locator(".recording-open").first.click()
+        self.wait_for_playback(page)
+        video = page.locator(".viewer-video")
+        expect(video).to_have_js_property("controls", False)
+        page.get_by_role("button", name="Pauza", exact=True).click()
+        expect(video).to_have_js_property("paused", True)
+
+        seek = page.get_by_role("slider", name="Pozycja odtwarzania")
+        expect(seek).to_be_enabled()
+        target = float(seek.get_attribute("max")) / 2
+        seek.fill(str(target))
+        self.assertAlmostEqual(video.evaluate("video => video.currentTime"), target, delta=0.1)
+
+        page.get_by_role("button", name="Wycisz", exact=True).click()
+        expect(video).to_have_js_property("muted", True)
+        page.get_by_role("button", name="Włącz dźwięk", exact=True).click()
+        expect(video).to_have_js_property("muted", False)
+        page.get_by_role("button", name="Odtwórz", exact=True).click()
+        self.wait_for_playback(page)
+
+    def test_navigation_buttons_keyboard_and_closing_player(self):
+        page = self.new_page()
+        page.goto(self.gallery_url)
+        first, second = self.recordings(page)[:2]
+        page.locator(".recording-open").first.click()
+        self.expect_recording(page, first)
+
+        page.get_by_role("button", name="Następne nagranie").click()
+        self.expect_recording(page, second)
+        page.keyboard.press("ArrowLeft")
+        self.expect_recording(page, first)
+        page.keyboard.press("ArrowRight")
+        self.expect_recording(page, second)
+        page.get_by_role("button", name="Poprzednie nagranie").click()
+        self.expect_recording(page, first)
+        page.keyboard.press("Escape")
+        expect(page.locator("#viewer")).to_be_hidden()
+        page.wait_for_function("!document.querySelector('.viewer-video').hasAttribute('src')")
+
+    def test_touch_swipes_controls_and_fullscreen(self):
+        page = self.new_page(
+            viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
+        )
+        page.goto(self.gallery_url)
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        first, second = self.recordings(page)[:2]
+        page.locator(".recording-open").first.tap()
+        self.wait_for_playback(page)
+        page.get_by_role("button", name="Pauza", exact=True).tap()
+        self.expect_recording(page, first)
+
+        video = page.locator(".viewer-video")
+        bounds = video.bounding_box()
+        self.assertIsNotNone(bounds)
+        left = bounds["x"] + bounds["width"] * 0.2
+        right = bounds["x"] + bounds["width"] * 0.8
+        y = bounds["y"] + bounds["height"] * 0.3
+        input_session = page.context.new_cdp_session(page)
+        for start, end, recording in [(right, left, second), (left, right, first)]:
+            input_session.send("Input.dispatchTouchEvent", {
+                "type": "touchStart", "touchPoints": [{"x": start, "y": y}]
+            })
+            input_session.send("Input.dispatchTouchEvent", {
+                "type": "touchMove", "touchPoints": [{"x": end, "y": y}]
+            })
+            input_session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            self.expect_recording(page, recording)
+        input_session.detach()
+
+        controls = page.locator(".viewer-controls")
+        video.tap(position={"x": 30, "y": 30})
+        expect(controls).to_be_hidden()
+        video.tap(position={"x": 30, "y": 30})
+        expect(controls).to_be_visible()
+        fullscreen = page.get_by_role("button", name="Pełny ekran", exact=True)
+        fullscreen.tap()
+        exit_fullscreen = page.get_by_role("button", name="Wyjdź z pełnego ekranu")
+        expect(exit_fullscreen).to_be_visible()
+        self.assertTrue(page.evaluate(
+            "Boolean(document.fullscreenElement || document.querySelector('.viewer-expanded'))"
+        ))
+        exit_fullscreen.tap()
+        expect(fullscreen).to_be_visible()
+
+    def test_autoplay_advances_after_end_and_stops_at_the_last_recording(self):
+        page = self.new_page()
+        page.goto(self.gallery_url)
+        recordings = self.recordings(page)
+        video = page.locator(".viewer-video")
+        page.locator(".recording-open").first.click()
+        self.wait_for_playback(page)
+        video.evaluate("video => { video.currentTime = video.duration - 0.15 }")
+        self.expect_recording(page, recordings[1])
+        self.wait_for_playback(page)
+
+        page.get_by_role("button", name="Zamknij nagranie").click()
+        page.locator(".recording-open").last.click()
+        self.wait_for_playback(page)
+        video.evaluate("video => { video.currentTime = video.duration - 0.15 }")
+        expect(video).to_have_js_property("ended", True)
+        self.expect_recording(page, recordings[-1])
