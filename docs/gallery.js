@@ -1,15 +1,27 @@
 const viewer = document.querySelector('#viewer')
 
 if (typeof viewer.showModal === 'function') {
-  const recordings = Array.from(document.querySelectorAll('.recording'), (card) => ({
-    link: card.querySelector('.recording-open'),
-    numberLink: card.querySelector('.recording-number'),
-    copyButton: card.querySelector('.recording-copy'),
-    copyStatus: card.querySelector('.recording-copy-status'),
-    poster: card.querySelector('img'),
-    date: card.querySelector('time'),
-    title: card.querySelector('h2').textContent.trim(),
-  }))
+  const archive = document.querySelector('.archive')
+  const cards = Array.from(archive.querySelectorAll('.recording'))
+  const recordings = cards.map((card) => {
+    const link = card.querySelector('.recording-open')
+    const number = Number(link.id)
+    return {
+      card,
+      link,
+      number: Number.isSafeInteger(number) && number > 0 ? number : 0,
+      numberLink: card.querySelector('.recording-number'),
+      copyButton: card.querySelector('.recording-copy'),
+      copyStatus: card.querySelector('.recording-copy-status'),
+      poster: card.querySelector('img'),
+      date: card.querySelector('time'),
+      title: card.querySelector('h2').textContent.trim(),
+    }
+  }).sort((first, second) => second.number - first.number)
+
+  if (recordings.some(({ card }, index) => card !== cards[index])) {
+    archive.append(...recordings.map(({ card }) => card))
+  }
 
   const video = viewer.querySelector('video')
   const title = viewer.querySelector('#viewer-title')

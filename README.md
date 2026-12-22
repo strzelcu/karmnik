@@ -7,11 +7,11 @@ GitHub Pages publikuje katalog `docs/` z gałęzi `main`. Strona, miniatury i fi
 ## Jak dodać nagranie
 
 1. Umieść film MP4 (H.264, dźwięk AAC) i miniaturę w `docs/media/`. Użyj nazwy zawierającej datę i krótki opis, np. `2026-02-24-sikora-bogatka.mp4`.
-2. Skopiuj blok `<article>` w `docs/index.html` i dodaj go przed starszymi nagraniami. Zaktualizuj identyfikatory, ścieżki, etykietę miniatury, datę, tytuł i czas trwania.
-3. Nadaj filmowi kolejny wolny numer. Wpisz go w `id` miniatury oraz w adresie, tekście i etykiecie linku `.recording-number`. Przykładowy link `#3` otwiera film numer 3 w odtwarzaczu. Zachowaj numery opublikowanych filmów, żeby ich adresy nadal działały.
+2. Skopiuj blok `<article>` w `docs/index.html` i dodaj go na początku galerii. Zaktualizuj identyfikatory, ścieżki, etykietę miniatury, datę, tytuł i czas trwania.
+3. Nadaj filmowi numer o jeden wyższy od największego dotychczasowego. Wpisz go w `id` miniatury oraz w adresie, tekście i etykiecie linku `.recording-number`. Przykładowy link `#3` otwiera film numer 3 w odtwarzaczu. Zachowaj numery opublikowanych filmów, żeby ich adresy nadal działały.
 4. Uruchom testy galerii po zmianie. Wypchnij zmianę na `main`, żeby opublikować film.
 
-Tytuł prowadzi do karty nagrania, a miniatura otwiera odtwarzacz. Kliknięcie lub dotknięcie obrazu przełącza widoczność sterowania. Przy co najmniej dwóch klipach gest przesunięcia w bok, przyciski i strzałki na klawiaturze przełączają nagrania.
+Galeria i odtwarzacz pokazują filmy od największego numeru do najmniejszego. Tytuł prowadzi do karty nagrania, a miniatura otwiera odtwarzacz. Kliknięcie lub dotknięcie obrazu przełącza widoczność sterowania. Przy co najmniej dwóch klipach gest przesunięcia w bok, przyciski i strzałki na klawiaturze przełączają nagrania.
 
 Do podglądu lokalnego uruchom `python3 -m http.server 3000 --directory docs` i otwórz `http://localhost:3000`.
 

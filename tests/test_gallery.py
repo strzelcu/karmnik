@@ -138,6 +138,27 @@ class GalleryTests(unittest.TestCase):
             }))"""
         )
 
+    def test_gallery_and_player_sort_by_film_number(self):
+        page = self.new_page()
+        page.add_init_script(
+            """document.addEventListener('readystatechange', () => {
+                if (document.readyState === 'interactive') {
+                    const archive = document.querySelector('.archive')
+                    archive.prepend(archive.lastElementChild)
+                }
+            })"""
+        )
+        page.goto(self.gallery_url)
+        recordings = self.recordings(page)
+        numbers = [int(recording["number"].removeprefix("#")) for recording in recordings]
+        self.assertEqual(numbers, sorted(numbers, reverse=True))
+
+        first, second = recordings[:2]
+        page.locator(".recording-open").first.click()
+        self.expect_recording(page, first)
+        page.get_by_role("button", name="Następne nagranie").click()
+        self.expect_recording(page, second)
+
     def test_numbered_links_play_their_recordings(self):
         page = self.new_page()
         page.goto(self.gallery_url)
