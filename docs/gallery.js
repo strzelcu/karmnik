@@ -16,6 +16,7 @@ if (typeof viewer.showModal === 'function') {
       poster: card.querySelector('img'),
       date: card.querySelector('time'),
       title: card.querySelector('h2').textContent.trim(),
+      species: Array.from(card.querySelectorAll('.species-tag'), (tag) => tag.dataset.species),
     }
   }).sort((first, second) => second.number - first.number)
 
@@ -23,6 +24,24 @@ if (typeof viewer.showModal === 'function') {
     archive.append(...recordings.map(({ card }) => card))
   }
 
+  const speciesFilter = archive.querySelector('.species-filter')
+  const filterOptions = speciesFilter.querySelector('.species-filter-options')
+  const filterStatus = speciesFilter.querySelector('.species-filter-status')
+  const cardTags = Array.from(archive.querySelectorAll('.recording-tags .species-tag'))
+  const speciesNames = new Map(cardTags.map((tag) => [tag.dataset.species, tag.textContent.trim()]))
+  const sortedSpecies = [...speciesNames].sort((first, second) => first[1].localeCompare(second[1], 'pl'))
+
+  for (const [species, name] of sortedSpecies) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'species-tag'
+    button.dataset.species = species
+    button.textContent = name
+    filterOptions.append(button)
+  }
+
+  const filterButtons = new Map(Array.from(filterOptions.children, (button) => [button.dataset.species, button]))
+  const speciesButtons = [...filterButtons.values(), ...cardTags]
   const video = viewer.querySelector('video')
   const title = viewer.querySelector('#viewer-title')
   const date = viewer.querySelector('.viewer-date')
@@ -35,13 +54,43 @@ if (typeof viewer.showModal === 'function') {
   const time = viewer.querySelector('.viewer-time')
   const navigation = viewer.querySelector('.viewer-navigation')
   const position = viewer.querySelector('.viewer-position')
-  let activeIndex = 0
+  const swipeHint = viewer.querySelector('.viewer-swipe-hint')
+  let visibleRecordings = recordings
+  let activeRecording
   let gestureStart
   let fullscreenTouch
   let controlsTimer
 
-  navigation.hidden = recordings.length < 2
-  viewer.querySelector('.viewer-swipe-hint').hidden = navigation.hidden
+  function filterRecordings(species) {
+    visibleRecordings = []
+    for (const recording of recordings) {
+      const matches = species === '' || recording.species.includes(species)
+      recording.card.hidden = !matches
+      if (matches) visibleRecordings.push(recording)
+    }
+    for (const button of speciesButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.species === species))
+    }
+    filterStatus.textContent = species === ''
+      ? `${recordings.length} filmów w galerii.`
+      : `Pokazano ${visibleRecordings.length} z ${recordings.length} filmów.`
+    navigation.hidden = visibleRecordings.length < 2
+    swipeHint.hidden = navigation.hidden
+  }
+
+  archive.addEventListener('click', (event) => {
+    const tag = event.target.closest('.species-tag')
+    if (!tag) return
+    const { species } = tag.dataset
+    filterRecordings(species)
+    if (filterOptions.contains(tag)) return
+    filterButtons.get(species).focus({ preventScroll: true })
+    speciesFilter.scrollIntoView({ block: 'start' })
+  })
+
+  filterRecordings('')
+  speciesFilter.hidden = false
+  for (const group of archive.querySelectorAll('.recording-tags')) group.hidden = false
 
   function hideControls() {
     if (controls.contains(document.activeElement)) stage.focus({ preventScroll: true })
@@ -127,14 +176,13 @@ if (typeof viewer.showModal === 'function') {
     }
   }
 
-  function showRecording(index, play) {
-    const recording = recordings[index]
-    activeIndex = index
+  function showRecording(recording, play) {
+    activeRecording = recording
     title.textContent = recording.numberLink
       ? `${recording.numberLink.textContent.trim()} ${recording.title}`
       : recording.title
     date.textContent = recording.date.textContent
-    position.textContent = `${index + 1} / ${recordings.length}`
+    position.textContent = `${visibleRecordings.indexOf(recording) + 1} / ${visibleRecordings.length}`
 
     video.pause()
     video.poster = recording.poster.currentSrc || recording.poster.src
@@ -148,20 +196,24 @@ if (typeof viewer.showModal === 'function') {
 
   function moveRecording(offset) {
     if (navigation.hidden) return
-    const index = (activeIndex + offset + recordings.length) % recordings.length
-    showRecording(index, !video.paused)
+    const activeIndex = visibleRecordings.indexOf(activeRecording)
+    const count = visibleRecordings.length
+    const index = (activeIndex + offset + count) % count
+    showRecording(visibleRecordings[index], !video.paused)
   }
 
   function showLinkedRecording() {
-    const index = recordings.findIndex(({ numberLink }) => numberLink?.hash === location.hash)
-    if (index === -1) {
+    const recording = recordings.find(({ numberLink }) => numberLink?.hash === location.hash)
+    if (!recording) {
       if (viewer.open) viewer.close()
-    } else if (!viewer.open || index !== activeIndex) {
-      showRecording(index, true)
+      return
     }
+    if (recording.card.hidden) filterRecordings('')
+    if (!viewer.open || recording !== activeRecording) showRecording(recording, true)
   }
 
-  recordings.forEach(({ link, numberLink, copyButton, copyStatus }, index) => {
+  for (const recording of recordings) {
+    const { link, numberLink, copyButton, copyStatus } = recording
     for (const trigger of [link, numberLink].filter(Boolean)) {
       trigger.setAttribute('aria-haspopup', 'dialog')
       trigger.addEventListener('click', (event) => {
@@ -170,11 +222,11 @@ if (typeof viewer.showModal === 'function') {
         if (trigger === numberLink && location.hash !== numberLink.hash) {
           history.pushState(null, '', numberLink.href)
         }
-        showRecording(index, true)
+        showRecording(recording, true)
       })
     }
 
-    if (!numberLink || !copyButton || !copyStatus) return
+    if (!numberLink || !copyButton || !copyStatus) continue
     copyButton.setAttribute('aria-label', `Kopiuj link do filmu ${numberLink.textContent.trim()}`)
     copyButton.hidden = false
     copyButton.addEventListener('click', async () => {
@@ -186,7 +238,7 @@ if (typeof viewer.showModal === 'function') {
         window.prompt('Skopiuj link do filmu', numberLink.href)
       }
     })
-  })
+  }
 
   viewer.querySelector('.viewer-previous').addEventListener('click', () => moveRecording(-1))
   viewer.querySelector('.viewer-next').addEventListener('click', () => moveRecording(1))
@@ -273,9 +325,9 @@ if (typeof viewer.showModal === 'function') {
   })
   for (const event of ['play', 'pause']) video.addEventListener(event, updatePlayback)
   video.addEventListener('ended', () => {
-    const nextIndex = activeIndex + 1
-    if (viewer.open && video.ended && nextIndex < recordings.length) {
-      showRecording(nextIndex, true)
+    const next = visibleRecordings[visibleRecordings.indexOf(activeRecording) + 1]
+    if (viewer.open && video.ended && next) {
+      showRecording(next, true)
     } else {
       updatePlayback()
     }

@@ -89,7 +89,9 @@ class GalleryTests(unittest.TestCase):
                 id: card.id,
                 title: card.querySelector('h2').textContent.trim(),
                 number: card.querySelector('.recording-number').hash,
-                source: card.querySelector('.recording-open').href
+                source: card.querySelector('.recording-open').href,
+                tags: Array.from(card.querySelectorAll('.recording-tags .species-tag'),
+                    tag => tag.textContent.trim())
             }))"""
         )
 
@@ -120,7 +122,7 @@ class GalleryTests(unittest.TestCase):
 
         ids = page.locator("[id]").evaluate_all("elements => elements.map(element => element.id)")
         self.assertEqual(len(ids), len(set(ids)), "Duplicate IDs in the gallery")
-        for card in cards.all():
+        for card, recording in zip(cards.all(), self.recordings(page), strict=True):
             number = card.locator(".recording-number")
             fragment = number.get_attribute("href")
             with self.subTest(number=fragment):
@@ -130,6 +132,10 @@ class GalleryTests(unittest.TestCase):
                 expect(card.locator("h2 a")).to_have_attribute("href", f"#{card.get_attribute('id')}")
                 expect(card.locator(".description")).to_have_text(re.compile(r"\S"))
                 expect(card.get_by_role("button", name=f"Kopiuj link do filmu {fragment}")).to_be_visible()
+                self.assertTrue(recording["tags"])
+                self.assertEqual(len(recording["tags"]), len(set(recording["tags"])))
+                self.assertEqual(recording["title"], ", ".join(recording["tags"]))
+                expect(card.locator(".recording-tags")).to_be_visible()
 
         page.locator(".brand img, .recording-open img").evaluate_all(
             """images => Promise.all(images.map(image => {
@@ -158,6 +164,70 @@ class GalleryTests(unittest.TestCase):
         self.expect_recording(page, first)
         page.get_by_role("button", name="Następne nagranie").click()
         self.expect_recording(page, second)
+
+    def test_species_tags_filter_and_restore_gallery(self):
+        page = self.new_page()
+        page.goto(self.gallery_url)
+        recordings = self.recordings(page)
+        filters = page.get_by_role("group", name="Filtruj filmy według tagu")
+        visible_numbers = page.locator(".recording:visible .recording-number")
+        mixed = page.locator(".recording").filter(
+            has=page.get_by_role("link", name="Odtwórz film #95", exact=True)
+        )
+        expect(mixed.get_by_role("heading")).to_have_text("Sikora bogatka, Mazurek")
+        mixed.get_by_role("button", name="Sikora bogatka", exact=True).press("Enter")
+        active = filters.get_by_role("button", name="Sikora bogatka", pressed=True)
+        expect(active).to_be_focused()
+        tits = [recording["number"] for recording in recordings if "Sikora bogatka" in recording["tags"]]
+        expect(visible_numbers).to_have_text(tits)
+        expect(page.locator(".species-filter-status")).to_have_text(
+            f"Pokazano {len(tits)} z {len(recordings)} filmów."
+        )
+
+        filters.get_by_role("button", name="Mazurek", exact=True).click()
+        sparrows = [recording["number"] for recording in recordings if "Mazurek" in recording["tags"]]
+        expect(visible_numbers).to_have_text(sparrows)
+        expect(mixed).to_be_visible()
+
+        filters.get_by_role("button", name="Wszystkie filmy").click()
+        expect(visible_numbers).to_have_text([recording["number"] for recording in recordings])
+        expect(filters.get_by_role("button", name="Wszystkie filmy", pressed=True)).to_be_visible()
+
+    def test_filtered_player_skips_other_species_and_honors_numbered_links(self):
+        page = self.new_page()
+        page.goto(self.gallery_url)
+        recordings = self.recordings(page)
+        filtered = [recording for recording in recordings if "Sójka" in recording["tags"]]
+        first, second, third = filtered[:3]
+        filters = page.get_by_role("group", name="Filtruj filmy według tagu")
+        filters.get_by_role("button", name="Sójka", exact=True).click()
+        page.locator(".recording:visible .recording-open").first.click()
+        self.expect_recording(page, first)
+        expect(page.locator(".viewer-position")).to_have_text(f"1 / {len(filtered)}")
+
+        page.get_by_role("button", name="Następne nagranie").click()
+        self.expect_recording(page, second)
+        self.wait_for_playback(page)
+        page.locator(".viewer-video").evaluate("video => { video.currentTime = video.duration - 0.15 }")
+        self.expect_recording(page, third)
+
+        page.get_by_role("button", name="Zamknij nagranie").click()
+        outside = next(recording for recording in recordings if "Sójka" not in recording["tags"])
+        page.goto(self.gallery_url + outside["number"])
+        self.expect_recording(page, outside)
+        expect(page.locator(".recording:visible")).to_have_count(len(recordings))
+
+    def test_single_filter_result_has_no_navigation(self):
+        page = self.new_page()
+        page.goto(self.gallery_url)
+        filters = page.get_by_role("group", name="Filtruj filmy według tagu")
+        filters.get_by_role("button", name="Rudzik", exact=True).click()
+        visible = page.locator(".recording:visible")
+        expect(visible).to_have_count(1)
+        visible.locator(".recording-open").click()
+        expect(page.get_by_role("dialog")).to_be_visible()
+        expect(page.locator(".viewer-navigation")).to_be_hidden()
+        expect(page.locator(".viewer-swipe-hint")).to_be_hidden()
 
     def test_numbered_links_play_their_recordings(self):
         page = self.new_page()

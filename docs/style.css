@@ -136,6 +136,51 @@ a {
   margin-block: -3.4rem 2.75rem;
 }
 
+.species-filter {
+  padding: clamp(0.75rem, 2vw, 1.25rem);
+  border: 1px solid var(--line);
+  border-radius: 1.2rem;
+  background: var(--paper);
+  box-shadow: 0 0.5rem 1.75rem #042e3312;
+  scroll-margin-block-start: 1rem;
+}
+
+.species-filter-options,
+.recording-tags:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.species-filter-status {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.species-tag {
+  min-block-size: 2.35rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--deep-teal);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.species-tag:hover {
+  border-color: var(--teal);
+}
+
+.species-tag[aria-pressed="true"] {
+  border-color: var(--deep-teal);
+  background: var(--deep-teal);
+  color: var(--paper);
+}
+
 .recording {
   display: grid;
   grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
@@ -147,6 +192,10 @@ a {
   background: var(--paper);
   box-shadow: 0 0.5rem 1.75rem #042e3312;
   scroll-margin-block: 1.25rem;
+}
+
+.recording[hidden] {
+  display: none;
 }
 
 .recording-open {
@@ -230,6 +279,10 @@ a {
 
 .description {
   margin: 1rem 0 0;
+}
+
+.recording-tags {
+  margin-block-start: 0.75rem;
 }
 
 .recording-links {
