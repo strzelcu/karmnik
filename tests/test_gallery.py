@@ -5,18 +5,21 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
+from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
 
 SITE_DIRECTORY = Path(__file__).resolve().parents[1] / "docs"
 GALLERY_PATH = "/karmnik/"
+REPOSITORY_VIDEO_URL = "https://raw.githubusercontent.com/strzelcu/karmnik/main/videos/"
+LOCAL_VIDEO_PATH = f"{GALLERY_PATH}repository-videos/"
 
 
 class GalleryRequestHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         byte_range = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
-        if not byte_range or not self.path.startswith(f"{GALLERY_PATH}media/"):
+        if not byte_range or not self.path.startswith((f"{GALLERY_PATH}media/", LOCAL_VIDEO_PATH)):
             return super().do_GET()
 
         video = Path(self.translate_path(self.path))
@@ -52,6 +55,8 @@ class GalleryRequestHandler(SimpleHTTPRequestHandler):
         return super().send_head()
 
     def translate_path(self, path):
+        if path.startswith(LOCAL_VIDEO_PATH):
+            return str(SITE_DIRECTORY.parent / "videos" / Path(urlsplit(path).path).name)
         return super().translate_path(path.removeprefix(GALLERY_PATH))
 
     def log_message(self, *_):
@@ -81,7 +86,21 @@ class GalleryTests(unittest.TestCase):
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         self.addCleanup(self.assertEqual, errors, [], "Uncaught JavaScript errors")
+        page.route(REPOSITORY_VIDEO_URL + "*", self.serve_repository_video)
         return page
+
+    def serve_repository_video(self, route):
+        filename = Path(urlsplit(route.request.url).path).name
+        url = self.gallery_url + "repository-videos/" + filename
+        # Serve the checked-out MP4 with the headers used by GitHub's raw file endpoint.
+        response = route.fetch(url=url)
+        try:
+            headers = dict(response.headers)
+            headers["content-type"] = "application/octet-stream"
+            headers["x-content-type-options"] = "nosniff"
+            route.fulfill(response=response, headers=headers)
+        finally:
+            response.dispose()
 
     def recordings(self, page):
         return page.locator(".recording").evaluate_all(
@@ -219,6 +238,16 @@ class GalleryTests(unittest.TestCase):
 
     def test_single_filter_result_has_no_navigation(self):
         page = self.new_page()
+        page.add_init_script(
+            """document.addEventListener('readystatechange', () => {
+                if (document.readyState === 'interactive') {
+                    const matches = document.querySelectorAll(
+                        '.recording .species-tag[data-species="rudzik"]'
+                    )
+                    Array.from(matches).slice(1).forEach(tag => tag.closest('.recording').remove())
+                }
+            })"""
+        )
         page.goto(self.gallery_url)
         filters = page.get_by_role("group", name="Filtruj filmy według tagu")
         filters.get_by_role("button", name="Rudzik", exact=True).click()
@@ -236,7 +265,9 @@ class GalleryTests(unittest.TestCase):
         self.assertTrue(recordings)
         for recording in recordings:
             with self.subTest(number=recording["number"]):
-                self.assertTrue(recording["source"].startswith(self.gallery_url + "media/"))
+                self.assertTrue(recording["source"].startswith(
+                    (self.gallery_url + "media/", REPOSITORY_VIDEO_URL)
+                ))
                 page.goto(self.gallery_url + recording["number"])
                 self.expect_recording(page, recording)
                 if page.locator(".viewer-video").evaluate("video => video.paused"):
