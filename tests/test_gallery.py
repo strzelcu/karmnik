@@ -1,6 +1,7 @@
 import re
 import unittest
 from contextlib import suppress
+from decimal import Decimal
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -87,6 +88,7 @@ class GalleryTests(unittest.TestCase):
         page.on("pageerror", lambda error: errors.append(str(error)))
         self.addCleanup(self.assertEqual, errors, [], "Uncaught JavaScript errors")
         page.route(REPOSITORY_VIDEO_URL + "*", self.serve_repository_video)
+        self.addCleanup(page.unroute_all, behavior="wait")
         return page
 
     def serve_repository_video(self, route):
@@ -318,8 +320,15 @@ class GalleryTests(unittest.TestCase):
 
     def test_custom_playback_controls(self):
         page = self.new_page()
+
+        def delay_first_video_request(route):
+            page.wait_for_timeout(3_000)
+            route.fallback()
+
+        # A slow download should leave the controls visible when playback starts.
+        page.route(REPOSITORY_VIDEO_URL + "*", delay_first_video_request, times=1)
         page.goto(self.gallery_url)
-        page.locator(".recording-open").first.click()
+        page.locator(f'.recording-open[href^="{REPOSITORY_VIDEO_URL}"]').first.click()
         self.wait_for_playback(page)
         video = page.locator(".viewer-video")
         expect(video).to_have_js_property("controls", False)
@@ -328,9 +337,11 @@ class GalleryTests(unittest.TestCase):
 
         seek = page.get_by_role("slider", name="Pozycja odtwarzania")
         expect(seek).to_be_enabled()
-        target = float(seek.get_attribute("max")) / 2
-        seek.fill(str(target))
-        self.assertAlmostEqual(video.evaluate("video => video.currentTime"), target, delta=0.1)
+        duration = Decimal(seek.get_attribute("max"))
+        step = Decimal(seek.get_attribute("step"))
+        target = round(duration / 2 / step) * step
+        seek.fill(format(target.normalize(), "f"))
+        self.assertAlmostEqual(video.evaluate("video => video.currentTime"), float(target), delta=0.1)
 
         page.get_by_role("button", name="Wycisz", exact=True).click()
         expect(video).to_have_js_property("muted", True)
@@ -367,10 +378,11 @@ class GalleryTests(unittest.TestCase):
         first, second = self.recordings(page)[:2]
         page.locator(".recording-open").first.tap()
         self.wait_for_playback(page)
-        page.get_by_role("button", name="Pauza", exact=True).tap()
+        page.locator(".viewer-stage").press("Space")
         self.expect_recording(page, first)
 
         video = page.locator(".viewer-video")
+        expect(video).to_have_js_property("paused", True)
         bounds = video.bounding_box()
         self.assertIsNotNone(bounds)
         left = bounds["x"] + bounds["width"] * 0.2

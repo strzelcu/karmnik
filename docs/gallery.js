@@ -102,7 +102,7 @@ if (typeof viewer.showModal === 'function') {
     if (!viewer.open) return
     controls.hidden = false
     clearTimeout(controlsTimer)
-    if (!video.paused) {
+    if (!video.paused && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
       controlsTimer = setTimeout(() => {
         if (!controls.querySelector(':focus-visible')) hideControls()
       }, 2400)
@@ -323,7 +323,7 @@ if (typeof viewer.showModal === 'function') {
     video.controls = false
     showControls()
   })
-  for (const event of ['play', 'pause']) video.addEventListener(event, updatePlayback)
+  for (const event of ['play', 'playing', 'pause']) video.addEventListener(event, updatePlayback)
   video.addEventListener('ended', () => {
     const next = visibleRecordings[visibleRecordings.indexOf(activeRecording) + 1]
     if (viewer.open && video.ended && next) {
