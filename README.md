@@ -14,7 +14,7 @@ GitHub Pages publikuje katalog `docs/` z gałęzi `main` pod ścieżką `/karmni
 
 Galeria i odtwarzacz pokazują filmy od największego numeru do najmniejszego. Tytuł prowadzi do karty nagrania, a miniatura otwiera odtwarzacz. Kliknięcie lub dotknięcie obrazu przełącza widoczność sterowania. Przy co najmniej dwóch klipach gest przesunięcia w bok, przyciski i strzałki na klawiaturze przełączają nagrania.
 
-Wybrany tag ogranicza galerię i kolejkę odtwarzacza do filmów z tym tagiem. Przycisk **Wszystkie filmy** przywraca pełną listę.
+Galeria pokazuje 24 nagrania na stronę. Filtry gatunku i miesiąca można łączyć. Przycisk **Wszystkie gatunki** usuwa filtr gatunku, a opcja **Wszystkie miesiące** usuwa filtr miesiąca. Odtwarzacz przechodzi przez wszystkie pasujące nagrania, również te na kolejnych stronach.
 
 Do podglądu lokalnego uruchom `python3 -m http.server 3000 --directory docs` i otwórz `http://localhost:3000`.
 

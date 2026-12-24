@@ -111,6 +111,7 @@ class GalleryTests(unittest.TestCase):
                 title: card.querySelector('h2').textContent.trim(),
                 number: card.querySelector('.recording-number').hash,
                 source: card.querySelector('.recording-open').href,
+                month: card.querySelector('time').dateTime.slice(0, 7),
                 tags: Array.from(card.querySelectorAll('.recording-tags .species-tag'),
                     tag => tag.textContent.trim())
             }))"""
@@ -152,11 +153,14 @@ class GalleryTests(unittest.TestCase):
                 expect(card.locator(".recording-open")).to_have_attribute("id", fragment[1:])
                 expect(card.locator("h2 a")).to_have_attribute("href", f"#{card.get_attribute('id')}")
                 expect(card.locator(".description")).to_have_text(re.compile(r"\S"))
-                expect(card.get_by_role("button", name=f"Kopiuj link do filmu {fragment}")).to_be_visible()
+                copy = card.get_by_role(
+                    "button", name=f"Kopiuj link do filmu {fragment}", include_hidden=True
+                )
+                expect(copy).to_have_count(1)
                 self.assertTrue(recording["tags"])
                 self.assertEqual(len(recording["tags"]), len(set(recording["tags"])))
                 self.assertEqual(recording["title"], ", ".join(recording["tags"]))
-                expect(card.locator(".recording-tags")).to_be_visible()
+                expect(card.locator(".recording-tags")).not_to_have_attribute("hidden", "")
 
         page.locator(".brand img, .recording-open img").evaluate_all(
             """images => Promise.all(images.map(image => {
@@ -192,27 +196,27 @@ class GalleryTests(unittest.TestCase):
         recordings = self.recordings(page)
         filters = page.get_by_role("group", name="Filtruj filmy według tagu")
         visible_numbers = page.locator(".recording:visible .recording-number")
-        mixed = page.locator(".recording").filter(
-            has=page.get_by_role("link", name="Odtwórz film #95", exact=True)
-        )
+        mixed_recording = next(recording for recording in recordings if recording["number"] == "#95")
+        page.goto(f"{self.gallery_url}#{mixed_recording['id']}")
+        mixed = page.locator(f"article[id='{mixed_recording['id']}']")
+        expect(mixed).to_be_visible()
         expect(mixed.get_by_role("heading")).to_have_text("Sikora bogatka, Mazurek")
         mixed.get_by_role("button", name="Sikora bogatka", exact=True).press("Enter")
         active = filters.get_by_role("button", name="Sikora bogatka", pressed=True)
         expect(active).to_be_focused()
         tits = [recording["number"] for recording in recordings if "Sikora bogatka" in recording["tags"]]
-        expect(visible_numbers).to_have_text(tits)
+        expect(visible_numbers).to_have_text(tits[:24])
         expect(page.locator(".species-filter-status")).to_have_text(
-            f"Pokazano {len(tits)} z {len(recordings)} filmów."
+            f"Filmy 1–{min(24, len(tits))} z {len(tits)}"
         )
 
         filters.get_by_role("button", name="Mazurek", exact=True).click()
         sparrows = [recording["number"] for recording in recordings if "Mazurek" in recording["tags"]]
-        expect(visible_numbers).to_have_text(sparrows)
-        expect(mixed).to_be_visible()
+        expect(visible_numbers).to_have_text(sparrows[:24])
 
-        filters.get_by_role("button", name="Wszystkie filmy").click()
-        expect(visible_numbers).to_have_text([recording["number"] for recording in recordings])
-        expect(filters.get_by_role("button", name="Wszystkie filmy", pressed=True)).to_be_visible()
+        filters.get_by_role("button", name="Wszystkie gatunki").click()
+        expect(visible_numbers).to_have_text([recording["number"] for recording in recordings[:24]])
+        expect(filters.get_by_role("button", name="Wszystkie gatunki", pressed=True)).to_be_visible()
 
     def test_filtered_player_skips_other_species_and_honors_numbered_links(self):
         page = self.new_page()
@@ -236,7 +240,56 @@ class GalleryTests(unittest.TestCase):
         outside = next(recording for recording in recordings if "Sójka" not in recording["tags"])
         page.goto(self.gallery_url + outside["number"])
         self.expect_recording(page, outside)
-        expect(page.locator(".recording:visible")).to_have_count(len(recordings))
+        expect(page.locator(".recording:visible")).to_have_count(24)
+
+    def test_pagination_keeps_the_player_queue_and_returns_to_the_same_page(self):
+        page = self.new_page()
+        page.goto(self.gallery_url)
+        recordings = self.recordings(page)
+        visible = page.locator(".recording:visible")
+        numbers = visible.locator(".recording-number")
+        newer = page.get_by_role("button", name="Nowsze")
+        older = page.get_by_role("button", name="Starsze")
+
+        expect(numbers).to_have_text([recording["number"] for recording in recordings[:24]])
+        expect(newer).to_be_disabled()
+        older.click()
+        expect(numbers).to_have_text([recording["number"] for recording in recordings[24:48]])
+        visible.locator(".recording-open").last.click()
+        self.expect_recording(page, recordings[47])
+        page.get_by_role("button", name="Następne nagranie").click()
+        self.expect_recording(page, recordings[48])
+        page.get_by_role("button", name="Zamknij nagranie").click()
+        expect(numbers).to_have_text([recording["number"] for recording in recordings[24:48]])
+        newer.click()
+        expect(numbers).to_have_text([recording["number"] for recording in recordings[:24]])
+
+        page.goto(self.gallery_url + recordings[48]["number"])
+        self.expect_recording(page, recordings[48])
+        page.get_by_role("button", name="Zamknij nagranie").click()
+        expect(numbers.first).to_have_text(recordings[48]["number"])
+
+    def test_month_and_species_filter_the_whole_archive(self):
+        page = self.new_page()
+        page.goto(self.gallery_url)
+        recordings = self.recordings(page)
+        month = recordings[-1]["month"]
+        monthly = [recording for recording in recordings if recording["month"] == month]
+        species = monthly[0]["tags"][0]
+        matching = [recording for recording in monthly if species in recording["tags"]]
+        visible = page.locator(".recording:visible")
+        numbers = visible.locator(".recording-number")
+
+        page.get_by_label("Miesiąc", exact=True).select_option(month)
+        expect(numbers).to_have_text([recording["number"] for recording in monthly[:24]])
+        filters = page.get_by_role("group", name="Filtruj filmy według tagu")
+        filters.get_by_role("button", name=species, exact=True).click()
+        expect(numbers).to_have_text([recording["number"] for recording in matching[:24]])
+        visible.locator(".recording-open").first.click()
+        expect(page.locator(".viewer-position")).to_have_text(f"1 / {len(matching)}")
+        page.get_by_role("button", name="Zamknij nagranie").click()
+        expect(page.get_by_label("Miesiąc", exact=True)).to_have_value(month)
+        expect(numbers).to_have_text([recording["number"] for recording in matching[:24]])
 
     def test_single_filter_result_has_no_navigation(self):
         page = self.new_page()
@@ -420,14 +473,14 @@ class GalleryTests(unittest.TestCase):
         page.goto(self.gallery_url)
         recordings = self.recordings(page)
         video = page.locator(".viewer-video")
-        page.locator(".recording-open").first.click()
+        page.locator(".recording:visible .recording-open").last.click()
         self.wait_for_playback(page)
         video.evaluate("video => { video.currentTime = video.duration - 0.15 }")
-        self.expect_recording(page, recordings[1])
+        self.expect_recording(page, recordings[24])
         self.wait_for_playback(page)
 
         page.get_by_role("button", name="Zamknij nagranie").click()
-        page.locator(".recording-open").last.click()
+        page.goto(self.gallery_url + recordings[-1]["number"])
         self.wait_for_playback(page)
         video.evaluate("video => { video.currentTime = video.duration - 0.15 }")
         expect(video).to_have_js_property("ended", True)

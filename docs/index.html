@@ -30,9 +30,15 @@
       <section class="wrap archive" aria-label="Nagrania z karmnika">
         <div class="species-filter" hidden>
           <div class="species-filter-options" role="group" aria-label="Filtruj filmy według tagu">
-            <button type="button" class="species-tag" data-species="">Wszystkie filmy</button>
+            <button type="button" class="species-tag" data-species="">Wszystkie gatunki</button>
           </div>
-          <p class="species-filter-status" role="status"></p>
+          <div class="month-filter">
+            <label for="recording-month">Miesiąc</label>
+            <select id="recording-month">
+              <option value="">Wszystkie miesiące</option>
+            </select>
+          </div>
+          <p class="species-filter-status" role="status" tabindex="-1"></p>
         </div>
         <article class="recording" id="2025-12-14-rudzik-492" aria-labelledby="2025-12-14-rudzik-492-title">
           <a
@@ -14745,6 +14751,11 @@
           </div>
         </article>
       </section>
+      <nav class="wrap archive-pagination" aria-label="Strony nagrań" hidden>
+        <button type="button" class="species-tag archive-newer">Nowsze</button>
+        <span class="archive-range"></span>
+        <button type="button" class="species-tag archive-older">Starsze</button>
+      </nav>
     </main>
 
     <footer class="wrap site-footer">

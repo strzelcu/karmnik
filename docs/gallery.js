@@ -15,6 +15,7 @@ if (typeof viewer.showModal === 'function') {
       copyStatus: card.querySelector('.recording-copy-status'),
       poster: card.querySelector('img'),
       date: card.querySelector('time'),
+      month: card.querySelector('time').dateTime.slice(0, 7),
       title: card.querySelector('h2').textContent.trim(),
       species: Array.from(card.querySelectorAll('.species-tag'), (tag) => tag.dataset.species),
     }
@@ -27,6 +28,20 @@ if (typeof viewer.showModal === 'function') {
   const speciesFilter = archive.querySelector('.species-filter')
   const filterOptions = speciesFilter.querySelector('.species-filter-options')
   const filterStatus = speciesFilter.querySelector('.species-filter-status')
+  const monthFilter = archive.querySelector('#recording-month')
+  const pagination = document.querySelector('.archive-pagination')
+  const newer = pagination.querySelector('.archive-newer')
+  const older = pagination.querySelector('.archive-older')
+  const range = pagination.querySelector('.archive-range')
+  const pageSize = 24
+  const monthFormat = new Intl.DateTimeFormat('pl', {
+    month: 'long', year: 'numeric', timeZone: 'UTC',
+  })
+
+  for (const month of [...new Set(recordings.map((recording) => recording.month))].sort().reverse()) {
+    monthFilter.add(new Option(monthFormat.format(new Date(`${month}-01T00:00:00Z`)), month))
+  }
+
   const cardTags = Array.from(archive.querySelectorAll('.recording-tags .species-tag'))
   const speciesNames = new Map(cardTags.map((tag) => [tag.dataset.species, tag.textContent.trim()]))
   const sortedSpecies = [...speciesNames].sort((first, second) => first[1].localeCompare(second[1], 'pl'))
@@ -55,28 +70,53 @@ if (typeof viewer.showModal === 'function') {
   const navigation = viewer.querySelector('.viewer-navigation')
   const position = viewer.querySelector('.viewer-position')
   const swipeHint = viewer.querySelector('.viewer-swipe-hint')
-  let visibleRecordings = recordings
+  let matchingRecordings = recordings
+  let selectedSpecies = ''
+  let page = 0
   let activeRecording
   let gestureStart
   let fullscreenTouch
   let controlsTimer
 
+  function renderPage() {
+    const start = page * pageSize
+    const end = Math.min(start + pageSize, matchingRecordings.length)
+    const pageRecordings = new Set(matchingRecordings.slice(start, end))
+    for (const recording of recordings) recording.card.hidden = !pageRecordings.has(recording)
+
+    const count = matchingRecordings.length
+    const pageRange = `${start + 1}–${end} z ${count}`
+    range.textContent = pageRange
+    filterStatus.textContent = count ? `Filmy ${pageRange}` : 'Brak filmów dla wybranych filtrów.'
+    pagination.hidden = count <= pageSize
+    newer.disabled = page === 0
+    older.disabled = end === count
+  }
+
   function filterRecordings(species) {
-    visibleRecordings = []
-    for (const recording of recordings) {
-      const matches = species === '' || recording.species.includes(species)
-      recording.card.hidden = !matches
-      if (matches) visibleRecordings.push(recording)
-    }
+    selectedSpecies = species
+    page = 0
+    const month = monthFilter.value
+    matchingRecordings = recordings.filter((recording) =>
+      (!species || recording.species.includes(species)) && (!month || recording.month === month))
     for (const button of speciesButtons) {
       button.setAttribute('aria-pressed', String(button.dataset.species === species))
     }
-    filterStatus.textContent = species === ''
-      ? `${recordings.length} filmów w galerii.`
-      : `Pokazano ${visibleRecordings.length} z ${recordings.length} filmów.`
-    navigation.hidden = visibleRecordings.length < 2
+    navigation.hidden = matchingRecordings.length < 2
     swipeHint.hidden = navigation.hidden
+    renderPage()
   }
+
+  function changePage(offset) {
+    page += offset
+    renderPage()
+    filterStatus.focus({ preventScroll: true })
+    speciesFilter.scrollIntoView({ block: 'start' })
+  }
+
+  newer.addEventListener('click', () => changePage(-1))
+  older.addEventListener('click', () => changePage(1))
+  monthFilter.addEventListener('change', () => filterRecordings(selectedSpecies))
 
   archive.addEventListener('click', (event) => {
     const tag = event.target.closest('.species-tag')
@@ -182,7 +222,7 @@ if (typeof viewer.showModal === 'function') {
       ? `${recording.numberLink.textContent.trim()} ${recording.title}`
       : recording.title
     date.textContent = recording.date.textContent
-    position.textContent = `${visibleRecordings.indexOf(recording) + 1} / ${visibleRecordings.length}`
+    position.textContent = `${matchingRecordings.indexOf(recording) + 1} / ${matchingRecordings.length}`
 
     video.pause()
     video.poster = recording.poster.currentSrc || recording.poster.src
@@ -196,20 +236,35 @@ if (typeof viewer.showModal === 'function') {
 
   function moveRecording(offset) {
     if (navigation.hidden) return
-    const activeIndex = visibleRecordings.indexOf(activeRecording)
-    const count = visibleRecordings.length
+    const activeIndex = matchingRecordings.indexOf(activeRecording)
+    const count = matchingRecordings.length
     const index = (activeIndex + offset + count) % count
-    showRecording(visibleRecordings[index], !video.paused)
+    showRecording(matchingRecordings[index], !video.paused)
+  }
+
+  function revealRecording(recording) {
+    if (!matchingRecordings.includes(recording)) {
+      monthFilter.value = ''
+      filterRecordings('')
+    }
+    page = Math.floor(matchingRecordings.indexOf(recording) / pageSize)
+    renderPage()
   }
 
   function showLinkedRecording() {
     const recording = recordings.find(({ numberLink }) => numberLink?.hash === location.hash)
-    if (!recording) {
-      if (viewer.open) viewer.close()
+    if (recording) {
+      revealRecording(recording)
+      if (!viewer.open || recording !== activeRecording) showRecording(recording, true)
       return
     }
-    if (recording.card.hidden) filterRecordings('')
-    if (!viewer.open || recording !== activeRecording) showRecording(recording, true)
+
+    if (viewer.open) viewer.close()
+    const cardRecording = recordings.find(({ card }) => `#${card.id}` === location.hash)
+    if (cardRecording) {
+      revealRecording(cardRecording)
+      cardRecording.card.scrollIntoView()
+    }
   }
 
   for (const recording of recordings) {
@@ -325,7 +380,7 @@ if (typeof viewer.showModal === 'function') {
   })
   for (const event of ['play', 'playing', 'pause']) video.addEventListener(event, updatePlayback)
   video.addEventListener('ended', () => {
-    const next = visibleRecordings[visibleRecordings.indexOf(activeRecording) + 1]
+    const next = matchingRecordings[matchingRecordings.indexOf(activeRecording) + 1]
     if (viewer.open && video.ended && next) {
       showRecording(next, true)
     } else {
