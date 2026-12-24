@@ -8,13 +8,13 @@ GitHub Pages publikuje katalog `docs/` z gałęzi `main` pod ścieżką `/karmni
 
 1. Umieść film MP4 (H.264, dźwięk AAC) w `videos/`, a miniaturę w `docs/media/`. Użyj nazwy zawierającej datę i krótki opis, np. `2026-02-24-sikora-bogatka.mp4`. W odsyłaczu miniatury użyj adresu pliku z `https://raw.githubusercontent.com/strzelcu/karmnik/main/videos/`.
 2. Skopiuj blok `<article>` w `docs/index.html` i dodaj go na początku galerii. Zaktualizuj identyfikatory, ścieżki, etykietę miniatury, datę, tytuł i czas trwania.
-3. Wpisz w tytule nazwy rozpoznanych gatunków w liczbie pojedynczej, oddzielone przecinkami. W `.recording-tags` dodaj przycisk `.species-tag` dla każdego gatunku. Użyj tego samego `data-species` i tej samej etykiety, co w innych nagraniach tego gatunku. Dla ptaka, którego nie da się rozpoznać, użyj tagu „Ptak nierozpoznany”.
+3. Wpisz w tytule nazwy rozpoznanych gatunków w liczbie pojedynczej, oddzielone przecinkami. W `.recording-tags` dodaj przycisk `.species-tag` dla każdego gatunku. Użyj tego samego `data-species` i tej samej etykiety, co w innych nagraniach tego gatunku. W akapicie `.species-links` dodaj link do polskiej Wikipedii dla każdego rozpoznanego gatunku. Gdy nie rozpoznano żadnego gatunku, pomiń akapit i użyj tagu „Ptak nierozpoznany”.
 4. Nadaj filmowi numer o jeden wyższy od największego dotychczasowego. Wpisz go w `id` miniatury oraz w adresie, tekście i etykiecie linku `.recording-number`. Przykładowy link `#3` otwiera film numer 3 w odtwarzaczu. Zachowaj numery opublikowanych filmów, żeby ich adresy nadal działały.
 5. Uruchom testy galerii po zmianie. Wypchnij zmianę na `main`, żeby opublikować film.
 
 Galeria i odtwarzacz pokazują filmy od największego numeru do najmniejszego. Tytuł prowadzi do karty nagrania, a miniatura otwiera odtwarzacz. Kliknięcie lub dotknięcie obrazu przełącza widoczność sterowania. Przy co najmniej dwóch klipach gest przesunięcia w bok, przyciski i strzałki na klawiaturze przełączają nagrania.
 
-Galeria pokazuje 24 nagrania na stronę. Przyciski **Poprzednia** i **Następna** zmieniają stronę. Przycisk **Wszystkie gatunki** usuwa filtr gatunku. Odtwarzacz przechodzi przez wszystkie pasujące nagrania, również te na kolejnych stronach.
+Galeria pokazuje 10 nagrań na stronę. Przyciski **Poprzednia** i **Następna** zmieniają stronę. Przycisk **Wszystkie gatunki** usuwa filtr gatunku. Odtwarzacz przechodzi przez wszystkie pasujące nagrania, również te na kolejnych stronach.
 
 Do podglądu lokalnego uruchom `python3 -m http.server 3000 --directory docs` i otwórz `http://localhost:3000`.
 

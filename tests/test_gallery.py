@@ -151,7 +151,12 @@ class GalleryTests(unittest.TestCase):
                 expect(number).to_have_text(fragment)
                 expect(card.locator(".recording-open")).to_have_attribute("id", fragment[1:])
                 expect(card.locator("h2 a")).to_have_attribute("href", f"#{card.get_attribute('id')}")
-                expect(card.locator(".description")).to_have_text(re.compile(r"\S"))
+                links = card.locator(".species-links a")
+                species = [tag for tag in recording["tags"] if tag != "Ptak nierozpoznany"]
+                expect(links).to_have_count(len(species))
+                self.assertEqual(links.all_text_contents(), species)
+                for link in links.all():
+                    expect(link).to_have_attribute("href", re.compile(r"^https://pl\.wikipedia\.org/wiki/.+"))
                 copy = card.get_by_role(
                     "button", name=f"Kopiuj link do filmu {fragment}", include_hidden=True
                 )
@@ -204,17 +209,17 @@ class GalleryTests(unittest.TestCase):
         active = filters.get_by_role("button", name="Sikora bogatka", pressed=True)
         expect(active).to_be_focused()
         tits = [recording["number"] for recording in recordings if "Sikora bogatka" in recording["tags"]]
-        expect(visible_numbers).to_have_text(tits[:24])
+        expect(visible_numbers).to_have_text(tits[:10])
         expect(page.locator(".species-filter-status")).to_have_text(
-            f"Filmy 1–{min(24, len(tits))} z {len(tits)}"
+            f"Filmy 1–{min(10, len(tits))} z {len(tits)}"
         )
 
         filters.get_by_role("button", name="Mazurek", exact=True).click()
         sparrows = [recording["number"] for recording in recordings if "Mazurek" in recording["tags"]]
-        expect(visible_numbers).to_have_text(sparrows[:24])
+        expect(visible_numbers).to_have_text(sparrows[:10])
 
         filters.get_by_role("button", name="Wszystkie gatunki").click()
-        expect(visible_numbers).to_have_text([recording["number"] for recording in recordings[:24]])
+        expect(visible_numbers).to_have_text([recording["number"] for recording in recordings[:10]])
         expect(filters.get_by_role("button", name="Wszystkie gatunki", pressed=True)).to_be_visible()
 
     def test_filtered_player_skips_other_species_and_honors_numbered_links(self):
@@ -239,7 +244,7 @@ class GalleryTests(unittest.TestCase):
         outside = next(recording for recording in recordings if "Sójka" not in recording["tags"])
         page.goto(self.gallery_url + outside["number"])
         self.expect_recording(page, outside)
-        expect(page.locator(".recording:visible")).to_have_count(24)
+        expect(page.locator(".recording:visible")).to_have_count(10)
 
     def test_pagination_keeps_the_player_queue_and_returns_to_the_same_page(self):
         page = self.new_page()
@@ -250,23 +255,23 @@ class GalleryTests(unittest.TestCase):
         newer = page.get_by_role("button", name="Poprzednia")
         older = page.get_by_role("button", name="Następna")
 
-        expect(numbers).to_have_text([recording["number"] for recording in recordings[:24]])
+        expect(numbers).to_have_text([recording["number"] for recording in recordings[:10]])
         expect(newer).to_be_disabled()
         older.click()
-        expect(numbers).to_have_text([recording["number"] for recording in recordings[24:48]])
+        expect(numbers).to_have_text([recording["number"] for recording in recordings[10:20]])
         visible.locator(".recording-open").last.click()
-        self.expect_recording(page, recordings[47])
+        self.expect_recording(page, recordings[19])
         page.get_by_role("button", name="Następne nagranie").click()
-        self.expect_recording(page, recordings[48])
+        self.expect_recording(page, recordings[20])
         page.get_by_role("button", name="Zamknij nagranie").click()
-        expect(numbers).to_have_text([recording["number"] for recording in recordings[24:48]])
+        expect(numbers).to_have_text([recording["number"] for recording in recordings[10:20]])
         newer.click()
-        expect(numbers).to_have_text([recording["number"] for recording in recordings[:24]])
+        expect(numbers).to_have_text([recording["number"] for recording in recordings[:10]])
 
-        page.goto(self.gallery_url + recordings[48]["number"])
-        self.expect_recording(page, recordings[48])
+        page.goto(self.gallery_url + recordings[20]["number"])
+        self.expect_recording(page, recordings[20])
         page.get_by_role("button", name="Zamknij nagranie").click()
-        expect(numbers.first).to_have_text(recordings[48]["number"])
+        expect(numbers.first).to_have_text(recordings[20]["number"])
 
     def test_single_filter_result_has_no_navigation(self):
         page = self.new_page()
@@ -463,7 +468,7 @@ class GalleryTests(unittest.TestCase):
         controls = page.locator(".viewer-controls")
         expect(controls).to_be_visible()
         video.evaluate("video => { video.currentTime = video.duration - 0.15 }")
-        self.expect_recording(page, recordings[24])
+        self.expect_recording(page, recordings[10])
         self.wait_for_playback(page)
         expect(controls).to_be_hidden()
 

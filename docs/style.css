@@ -277,8 +277,9 @@ a {
   font-size: 0.93rem;
 }
 
-.description {
-  margin: 1rem 0 0;
+.species-links {
+  margin: 0.75rem 0 0;
+  font-size: 0.93rem;
 }
 
 .recording-tags {

@@ -31,7 +31,7 @@ if (typeof viewer.showModal === 'function') {
   const newer = pagination.querySelector('.archive-newer')
   const older = pagination.querySelector('.archive-older')
   const range = pagination.querySelector('.archive-range')
-  const pageSize = 24
+  const pageSize = 10
 
   const cardTags = Array.from(archive.querySelectorAll('.recording-tags .species-tag'))
   const speciesNames = new Map(cardTags.map((tag) => [tag.dataset.species, tag.textContent.trim()]))
