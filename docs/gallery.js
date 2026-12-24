@@ -316,7 +316,7 @@ if (typeof viewer.showModal === 'function') {
     gestureStart = undefined
 
     if (!navigation.hidden && Math.abs(x) >= 40 && Math.abs(x) > 1.4 * Math.abs(y)) {
-      moveRecording(x < 0 ? 1 : -1)
+      moveRecording(x < 0 ? -1 : 1)
     } else if (Math.abs(x) < 10 && Math.abs(y) < 10) {
       if (controls.hidden) showControls()
       else hideControls()
