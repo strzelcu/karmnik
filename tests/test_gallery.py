@@ -111,7 +111,6 @@ class GalleryTests(unittest.TestCase):
                 title: card.querySelector('h2').textContent.trim(),
                 number: card.querySelector('.recording-number').hash,
                 source: card.querySelector('.recording-open').href,
-                month: card.querySelector('time').dateTime.slice(0, 7),
                 tags: Array.from(card.querySelectorAll('.recording-tags .species-tag'),
                     tag => tag.textContent.trim())
             }))"""
@@ -248,8 +247,8 @@ class GalleryTests(unittest.TestCase):
         recordings = self.recordings(page)
         visible = page.locator(".recording:visible")
         numbers = visible.locator(".recording-number")
-        newer = page.get_by_role("button", name="Nowsze")
-        older = page.get_by_role("button", name="Starsze")
+        newer = page.get_by_role("button", name="Poprzednia")
+        older = page.get_by_role("button", name="Następna")
 
         expect(numbers).to_have_text([recording["number"] for recording in recordings[:24]])
         expect(newer).to_be_disabled()
@@ -268,28 +267,6 @@ class GalleryTests(unittest.TestCase):
         self.expect_recording(page, recordings[48])
         page.get_by_role("button", name="Zamknij nagranie").click()
         expect(numbers.first).to_have_text(recordings[48]["number"])
-
-    def test_month_and_species_filter_the_whole_archive(self):
-        page = self.new_page()
-        page.goto(self.gallery_url)
-        recordings = self.recordings(page)
-        month = recordings[-1]["month"]
-        monthly = [recording for recording in recordings if recording["month"] == month]
-        species = monthly[0]["tags"][0]
-        matching = [recording for recording in monthly if species in recording["tags"]]
-        visible = page.locator(".recording:visible")
-        numbers = visible.locator(".recording-number")
-
-        page.get_by_label("Miesiąc", exact=True).select_option(month)
-        expect(numbers).to_have_text([recording["number"] for recording in monthly[:24]])
-        filters = page.get_by_role("group", name="Filtruj filmy według tagu")
-        filters.get_by_role("button", name=species, exact=True).click()
-        expect(numbers).to_have_text([recording["number"] for recording in matching[:24]])
-        visible.locator(".recording-open").first.click()
-        expect(page.locator(".viewer-position")).to_have_text(f"1 / {len(matching)}")
-        page.get_by_role("button", name="Zamknij nagranie").click()
-        expect(page.get_by_label("Miesiąc", exact=True)).to_have_value(month)
-        expect(numbers).to_have_text([recording["number"] for recording in matching[:24]])
 
     def test_single_filter_result_has_no_navigation(self):
         page = self.new_page()

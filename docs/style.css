@@ -617,28 +617,11 @@ html:has(.viewer[open]) {
   }
 }
 
-.month-filter,
 .archive-pagination:not([hidden]) {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.6rem;
-}
-
-.month-filter {
-  margin-block-start: 0.75rem;
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.month-filter select {
-  min-block-size: 2.35rem;
-  padding-inline: 0.65rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  background: var(--surface);
-  color: var(--deep-teal);
-  font: inherit;
 }
 
 .archive-pagination {
