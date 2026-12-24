@@ -137,7 +137,7 @@ if (typeof viewer.showModal === 'function') {
 
   function updatePlayback() {
     playButton.textContent = video.paused ? 'Odtwórz' : 'Pauza'
-    showControls()
+    if (!controls.hidden) showControls()
   }
 
   function togglePlayback() {
@@ -171,7 +171,7 @@ if (typeof viewer.showModal === 'function') {
     const expanded = nativeFullscreen || viewer.classList.contains('viewer-expanded')
     fullscreenButton.textContent = expanded ? 'Wyjdź' : 'Pełny ekran'
     fullscreenButton.setAttribute('aria-label', expanded ? 'Wyjdź z pełnego ekranu' : 'Pełny ekran')
-    showControls()
+    if (!controls.hidden) showControls()
   }
 
   function expandViewer() {
@@ -203,6 +203,7 @@ if (typeof viewer.showModal === 'function') {
   }
 
   function showRecording(recording, play) {
+    hideControls()
     activeRecording = recording
     title.textContent = recording.numberLink
       ? `${recording.numberLink.textContent.trim()} ${recording.title}`
@@ -291,11 +292,8 @@ if (typeof viewer.showModal === 'function') {
     }
   })
 
-  stage.addEventListener('focusin', (event) => {
-    if (!gestureStart || event.target !== stage) showControls()
-  })
   stage.addEventListener('pointermove', (event) => {
-    if (event.pointerType === 'mouse' && !gestureStart) showControls()
+    if (!controls.hidden && event.pointerType === 'mouse' && !gestureStart) showControls()
   })
   stage.addEventListener('keydown', (event) => {
     if (controls.hidden) showControls()
@@ -359,7 +357,7 @@ if (typeof viewer.showModal === 'function') {
   document.addEventListener('fullscreenchange', updateFullscreen)
   video.addEventListener('webkitendfullscreen', () => {
     video.controls = false
-    showControls()
+    if (!controls.hidden) showControls()
   })
   for (const event of ['play', 'playing', 'pause']) video.addEventListener(event, updatePlayback)
   video.addEventListener('ended', () => {

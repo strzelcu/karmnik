@@ -303,7 +303,7 @@ class GalleryTests(unittest.TestCase):
                 page.goto(self.gallery_url + recording["number"])
                 self.expect_recording(page, recording)
                 if page.locator(".viewer-video").evaluate("video => video.paused"):
-                    page.get_by_role("button", name="Odtwórz", exact=True).click()
+                    page.locator(".viewer-stage").press("Space")
                 self.wait_for_playback(page)
 
     def test_copy_link_and_navigate_browser_history(self):
@@ -355,13 +355,18 @@ class GalleryTests(unittest.TestCase):
             page.wait_for_timeout(3_000)
             route.fallback()
 
-        # A slow download should leave the controls visible when playback starts.
+        # Buffering and the start of playback should keep the controls hidden.
         page.route(REPOSITORY_VIDEO_URL + "*", delay_first_video_request, times=1)
         page.goto(self.gallery_url)
         page.locator(f'.recording-open[href^="{REPOSITORY_VIDEO_URL}"]').first.click()
+        controls = page.locator(".viewer-controls")
+        expect(controls).to_be_hidden()
         self.wait_for_playback(page)
         video = page.locator(".viewer-video")
+        expect(controls).to_be_hidden()
         expect(video).to_have_js_property("controls", False)
+        video.click(position={"x": 30, "y": 30})
+        expect(controls).to_be_visible()
         page.get_by_role("button", name="Pauza", exact=True).click()
         expect(video).to_have_js_property("paused", True)
 
@@ -431,10 +436,12 @@ class GalleryTests(unittest.TestCase):
         input_session.detach()
 
         controls = page.locator(".viewer-controls")
-        video.tap(position={"x": 30, "y": 30})
         expect(controls).to_be_hidden()
         video.tap(position={"x": 30, "y": 30})
         expect(controls).to_be_visible()
+        video.tap(position={"x": 30, "y": 30})
+        expect(controls).to_be_hidden()
+        video.tap(position={"x": 30, "y": 30})
         fullscreen = page.get_by_role("button", name="Pełny ekran", exact=True)
         fullscreen.tap()
         exit_fullscreen = page.get_by_role("button", name="Wyjdź z pełnego ekranu")
@@ -452,9 +459,13 @@ class GalleryTests(unittest.TestCase):
         video = page.locator(".viewer-video")
         page.locator(".recording:visible .recording-open").last.click()
         self.wait_for_playback(page)
+        video.click(position={"x": 30, "y": 30})
+        controls = page.locator(".viewer-controls")
+        expect(controls).to_be_visible()
         video.evaluate("video => { video.currentTime = video.duration - 0.15 }")
         self.expect_recording(page, recordings[24])
         self.wait_for_playback(page)
+        expect(controls).to_be_hidden()
 
         page.get_by_role("button", name="Zamknij nagranie").click()
         page.goto(self.gallery_url + recordings[-1]["number"])
