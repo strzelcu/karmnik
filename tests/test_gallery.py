@@ -424,7 +424,7 @@ class GalleryTests(unittest.TestCase):
         right = bounds["x"] + bounds["width"] * 0.8
         y = bounds["y"] + bounds["height"] * 0.3
         input_session = page.context.new_cdp_session(page)
-        for start, end, recording in [(left, right, second), (right, left, first)]:
+        for start, end, recording in [(right, left, second), (left, right, first)]:
             input_session.send("Input.dispatchTouchEvent", {
                 "type": "touchStart", "touchPoints": [{"x": start, "y": y}]
             })
