@@ -130,6 +130,29 @@ a {
   font-size: clamp(0.98rem, 2.2vw, 1.16rem);
 }
 
+.intro .intro-stamp {
+  width: fit-content;
+  max-width: calc(100% - 1rem);
+  margin: 1.15rem 0.5rem 0 auto;
+  padding: 0.45rem 0.75rem;
+  border: 4px double currentColor;
+  border-radius: 0.3rem;
+  color: #ffda92;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  text-align: center;
+  transform: rotate(-6deg);
+}
+
+.intro-stamp span {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.75em;
+  letter-spacing: 0.13em;
+}
+
 .archive {
   display: grid;
   gap: 0.75rem;
