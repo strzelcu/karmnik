@@ -59,7 +59,7 @@ if (typeof viewer.showModal === 'function') {
   const seek = viewer.querySelector('.viewer-seek')
   const time = viewer.querySelector('.viewer-time')
   const navigation = viewer.querySelector('.viewer-navigation')
-  const position = viewer.querySelector('.viewer-position')
+  const numberLabel = viewer.querySelector('.viewer-position')
   const swipeHint = viewer.querySelector('.viewer-swipe-hint')
   let matchingRecordings = recordings
   let page = 0
@@ -209,7 +209,7 @@ if (typeof viewer.showModal === 'function') {
       ? `${recording.numberLink.textContent.trim()} ${recording.title}`
       : recording.title
     date.textContent = recording.date.textContent
-    position.textContent = `${matchingRecordings.indexOf(recording) + 1} / ${matchingRecordings.length}`
+    numberLabel.textContent = recording.number ? `#${recording.number}` : ''
 
     video.pause()
     video.poster = recording.poster.currentSrc || recording.poster.src

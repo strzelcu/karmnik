@@ -121,6 +121,7 @@ class GalleryTests(unittest.TestCase):
         expect(page.locator("#viewer-title")).to_have_text(
             f"{recording['number']} {recording['title']}"
         )
+        expect(page.locator(".viewer-position")).to_have_text(recording["number"])
         expect(page.locator(".viewer-video")).to_have_attribute("src", recording["source"])
 
     def wait_for_playback(self, page):
@@ -233,7 +234,6 @@ class GalleryTests(unittest.TestCase):
         filters.get_by_role("button", name="Sójka", exact=True).click()
         page.locator(".recording:visible .recording-open").first.click()
         self.expect_recording(page, first)
-        expect(page.locator(".viewer-position")).to_have_text(f"1 / {len(filtered)}")
 
         page.get_by_role("button", name="Następne nagranie").click()
         self.expect_recording(page, second)
