@@ -1,12 +1,12 @@
 # Karmnikowe perypetie
 
-Archiwum nagrań z przydomowej kamery. [Otwórz galerię](https://strzelcu.github.io/karmnik/)
+Archiwum nagrań z przydomowej kamery. [Otwórz galerię](https://strzelcu.github.io/lovely-birds/)
 
-GitHub Pages publikuje katalog `docs/` z gałęzi `main` pod ścieżką `/karmnik/`. Galeria odtwarza MP4 z `docs/media/` oraz z katalogu `videos/` tego samego repozytorium przez `raw.githubusercontent.com`.
+GitHub Pages publikuje katalog `docs/` z gałęzi `main` pod ścieżką `/lovely-birds/`. Galeria odtwarza MP4 z `docs/media/` oraz z katalogu `videos/` tego samego repozytorium przez `raw.githubusercontent.com`.
 
 ## Jak dodać nagranie
 
-1. Umieść film MP4 (H.264, dźwięk AAC) w `videos/`, a miniaturę w `docs/media/`. Użyj nazwy zawierającej datę i krótki opis, np. `2026-02-24-sikora-bogatka.mp4`. W odsyłaczu miniatury użyj adresu pliku z `https://raw.githubusercontent.com/strzelcu/karmnik/main/videos/`.
+1. Umieść film MP4 (H.264, dźwięk AAC) w `videos/`, a miniaturę w `docs/media/`. Użyj nazwy zawierającej datę i krótki opis, np. `2026-02-24-sikora-bogatka.mp4`. W odsyłaczu miniatury użyj adresu pliku z `https://raw.githubusercontent.com/strzelcu/lovely-birds/main/videos/`.
 2. Skopiuj blok `<article>` w `docs/index.html` i dodaj go na początku galerii. Zaktualizuj identyfikatory, ścieżki, etykietę miniatury, datę, tytuł i czas trwania.
 3. Wpisz w tytule nazwy rozpoznanych gatunków w liczbie pojedynczej, oddzielone przecinkami. W `.recording-tags` dodaj przycisk `.species-tag` dla każdego gatunku. Użyj tego samego `data-species` i tej samej etykiety, co w innych nagraniach tego gatunku. W akapicie `.species-links` dodaj link do polskiej Wikipedii dla każdego rozpoznanego gatunku. Gdy nie rozpoznano żadnego gatunku, pomiń akapit i użyj tagu „Ptak nierozpoznany”.
 4. Nadaj filmowi numer o jeden wyższy od największego dotychczasowego. Wpisz go w `id` miniatury oraz w adresie, tekście i etykiecie linku `.recording-number`. Przykładowy link `#3` otwiera film numer 3 w odtwarzaczu. Zachowaj numery opublikowanych filmów, żeby ich adresy nadal działały.
@@ -33,7 +33,7 @@ python -m pip install -r requirements-test.txt
 python -m playwright install --only-shell chromium
 ```
 
-Po każdej zmianie uruchom `python -m unittest discover -s tests -v`. Testy uruchamiają własny serwer lokalny, który udostępnia galerię pod ścieżką `/karmnik/`.
+Po każdej zmianie uruchom `python -m unittest discover -s tests -v`. Testy uruchamiają własny serwer lokalny, który udostępnia galerię pod ścieżką `/lovely-birds/`.
 
 ## Wygląd
 

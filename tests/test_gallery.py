@@ -12,8 +12,8 @@ from playwright.sync_api import expect, sync_playwright
 
 
 SITE_DIRECTORY = Path(__file__).resolve().parents[1] / "docs"
-GALLERY_PATH = "/karmnik/"
-REPOSITORY_VIDEO_URL = "https://raw.githubusercontent.com/strzelcu/karmnik/main/videos/"
+GALLERY_PATH = "/lovely-birds/"
+REPOSITORY_VIDEO_URL = "https://raw.githubusercontent.com/strzelcu/lovely-birds/main/videos/"
 LOCAL_VIDEO_PATH = f"{GALLERY_PATH}repository-videos/"
 
 
@@ -138,6 +138,9 @@ class GalleryTests(unittest.TestCase):
         page.goto(self.gallery_url)
         cards = page.locator(".recording")
         self.assertGreaterEqual(cards.count(), 2)
+        expect(page.locator('link[rel="canonical"]')).to_have_attribute(
+            "href", f"https://strzelcu.github.io{GALLERY_PATH}"
+        )
         expect(page.get_by_role("heading", level=1)).to_be_visible()
         expect(page.locator(".intro").get_by_text("BY PROGRAMISTA NA WSI", exact=True)).to_be_visible()
         expect(page.locator(".brand")).to_have_js_property("href", self.gallery_url)
