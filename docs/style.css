@@ -131,24 +131,33 @@ a {
 }
 
 .intro .intro-stamp {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   width: fit-content;
   max-width: calc(100% - 1rem);
   margin: 1.15rem 0.5rem 0 auto;
-  padding: 0.45rem 0.75rem;
-  border: 4px double currentColor;
-  border-radius: 0.3rem;
-  color: #ffda92;
+  padding: 0.4rem 0.75rem 0.4rem 0.5rem;
+  border: 2px solid #49dff5;
+  border-radius: 0.45rem;
+  background: #1c112d;
+  color: #f4edfd;
+  box-shadow: 0.15rem 0.15rem 0 #ff83dd;
   font-size: 0.9rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
   line-height: 1.15;
-  text-align: center;
-  transform: rotate(-6deg);
+  transform: rotate(-5deg);
 }
 
-.intro-stamp span {
+.intro-stamp img {
+  flex: none;
+  object-fit: contain;
+}
+
+.intro-stamp small {
   display: block;
   margin-bottom: 0.15rem;
+  color: #ff83dd;
   font-size: 0.75em;
   letter-spacing: 0.13em;
 }
@@ -310,14 +319,22 @@ a {
   font-size: 0.8rem;
 }
 
-.recording-links {
+.recording-links,
+.recording-copy-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.2rem 0.75rem;
+}
+
+.recording-links {
   margin-block-start: 0.25rem;
   color: var(--deep-teal);
   font-size: 0.82rem;
+}
+
+.recording-copy-row {
+  flex-basis: 100%;
 }
 
 .recording-number {

@@ -141,7 +141,9 @@ class GalleryTests(unittest.TestCase):
         expect(page.locator(".intro").get_by_text("By programista na wsi", exact=True)).to_be_visible()
         expect(page.locator(".brand")).to_have_js_property("href", self.gallery_url)
         expect(page.locator('.site-footer a[href="https://strzelcu.github.io/"]')).to_be_visible()
-        expect(page.locator('.site-footer a[href="https://www.birdfy.com/"]')).to_be_visible()
+        birdfy = page.locator('.site-footer a[href^="https://www.birdfy.com/"]')
+        expect(birdfy).to_have_count(1)
+        expect(birdfy).to_be_visible()
 
         ids = page.locator("[id]").evaluate_all("elements => elements.map(element => element.id)")
         self.assertEqual(len(ids), len(set(ids)), "Duplicate IDs in the gallery")
@@ -159,7 +161,7 @@ class GalleryTests(unittest.TestCase):
                 self.assertEqual(links.all_text_contents(), species)
                 for link in links.all():
                     expect(link).to_have_attribute("href", re.compile(r"^https://pl\.wikipedia\.org/wiki/.+"))
-                copy = card.get_by_role(
+                copy = card.locator(".recording-copy-row").get_by_role(
                     "button", name=f"Kopiuj link do filmu {fragment}", include_hidden=True
                 )
                 expect(copy).to_have_count(1)
@@ -321,8 +323,9 @@ class GalleryTests(unittest.TestCase):
         card = page.locator(".recording").filter(
             has=page.get_by_role("link", name=f"Odtwórz film {number}", exact=True)
         )
-        card.get_by_role("button", name=f"Kopiuj link do filmu {number}").click()
-        expect(card.get_by_role("status")).to_have_text("Skopiowano link.")
+        copy_row = card.locator(".recording-copy-row")
+        copy_row.get_by_role("button", name=f"Kopiuj link do filmu {number}").click()
+        expect(copy_row.get_by_role("status")).to_have_text("Skopiowano link.")
         self.assertEqual(page.evaluate("navigator.clipboard.readText()"), address)
 
         card.get_by_role("link", name=f"Odtwórz film {number}", exact=True).press("Enter")
