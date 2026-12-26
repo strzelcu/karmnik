@@ -138,7 +138,7 @@ class GalleryTests(unittest.TestCase):
         cards = page.locator(".recording")
         self.assertGreaterEqual(cards.count(), 2)
         expect(page.get_by_role("heading", level=1)).to_be_visible()
-        expect(page.locator(".intro").get_by_text("By programista na wsi", exact=True)).to_be_visible()
+        expect(page.locator(".intro").get_by_text("BY PROGRAMISTA NA WSI", exact=True)).to_be_visible()
         expect(page.locator(".brand")).to_have_js_property("href", self.gallery_url)
         expect(page.locator('.site-footer a[href="https://strzelcu.github.io/"]')).to_be_visible()
         birdfy = page.locator('.site-footer a[href^="https://www.birdfy.com/"]')
