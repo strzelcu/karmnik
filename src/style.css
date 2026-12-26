@@ -441,6 +441,7 @@ a {
   align-items: center;
   gap: 0.65rem;
   font-size: 1rem;
+  text-decoration: none;
 }
 
 .footer-brand img {
