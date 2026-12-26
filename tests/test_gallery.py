@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 
-SITE_DIRECTORY = Path(__file__).resolve().parents[1] / "docs"
+SITE_DIRECTORY = Path(__file__).resolve().parents[1] / "src"
 GALLERY_PATH = "/lovely-birds/"
 REPOSITORY_VIDEO_URL = "https://raw.githubusercontent.com/strzelcu/lovely-birds/main/videos/"
 LOCAL_VIDEO_PATH = f"{GALLERY_PATH}repository-videos/"

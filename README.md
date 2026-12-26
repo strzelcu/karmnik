@@ -1,30 +1,32 @@
-# Karmnikowe perypetie
+# Lovely Birds
 
-Archiwum nagrań z przydomowej kamery. [Otwórz galerię](https://strzelcu.github.io/lovely-birds/)
+An archive of recordings from a backyard bird feeder camera. [Open Karmnikowe perypetie](https://strzelcu.github.io/lovely-birds/)
 
-GitHub Pages publikuje katalog `docs/` z gałęzi `main` pod ścieżką `/lovely-birds/`. Galeria odtwarza MP4 z `docs/media/` oraz z katalogu `videos/` tego samego repozytorium przez `raw.githubusercontent.com`.
+The gallery loads thumbnails and some MP4s from `src/media/`. It streams the other MP4s from `videos/` in this repository via `raw.githubusercontent.com`.
 
-## Jak dodać nagranie
+## Add a recording
 
-1. Umieść film MP4 (H.264, dźwięk AAC) w `videos/`, a miniaturę w `docs/media/`. Użyj nazwy zawierającej datę i krótki opis, np. `2026-02-24-sikora-bogatka.mp4`. W odsyłaczu miniatury użyj adresu pliku z `https://raw.githubusercontent.com/strzelcu/lovely-birds/main/videos/`.
-2. Skopiuj blok `<article>` w `docs/index.html` i dodaj go na początku galerii. Zaktualizuj identyfikatory, ścieżki, etykietę miniatury, datę, tytuł i czas trwania.
-3. Wpisz w tytule nazwy rozpoznanych gatunków w liczbie pojedynczej, oddzielone przecinkami. W `.recording-tags` dodaj przycisk `.species-tag` dla każdego gatunku. Użyj tego samego `data-species` i tej samej etykiety, co w innych nagraniach tego gatunku. W akapicie `.species-links` dodaj link do polskiej Wikipedii dla każdego rozpoznanego gatunku. Gdy nie rozpoznano żadnego gatunku, pomiń akapit i użyj tagu „Ptak nierozpoznany”.
-4. Nadaj filmowi numer o jeden wyższy od największego dotychczasowego. Wpisz go w `id` miniatury oraz w adresie, tekście i etykiecie linku `.recording-number`. Przykładowy link `#3` otwiera film numer 3 w odtwarzaczu. Zachowaj numery opublikowanych filmów, żeby ich adresy nadal działały.
-5. Uruchom testy galerii po zmianie. Wypchnij zmianę na `main`, żeby opublikować film.
+1. Add an MP4 with H.264 video and AAC audio to `videos/` and its thumbnail to `src/media/`. Include the date and a short description in the filename, such as `2026-02-24-sikora-bogatka.mp4`. Point the thumbnail link to the MP4 at `https://raw.githubusercontent.com/strzelcu/lovely-birds/main/videos/`.
+2. Copy an `<article>` in `src/index.html` and add it at the start of the gallery. Update its IDs, paths, thumbnail label, date, title, and duration. Use `YYYY-MM-DD` for the date in the `datetime` attribute.
+3. Use the singular Polish names of the identified species in the title, separated by commas. Add a `.species-tag` button to `.recording-tags` for each species. Reuse the `data-species` value and label from other recordings of the same species. In `.species-links`, link to the Polish Wikipedia entry for each identified species. For an unidentified bird, use the `Ptak nierozpoznany` tag and omit the Wikipedia paragraph.
+4. Assign a number one greater than the highest existing number. Include it in the thumbnail link's `id` and in the URL, text, and accessible label of `.recording-number`. For example, `#3` opens recording 3 in the player. Keep published recording numbers stable so their links continue to work.
+5. Run the gallery tests after each change.
 
-Pole **Kolejność** sortuje nagrania według daty, domyślnie od najnowszych. Filmy z tego samego dnia są uporządkowane według numeru. Pole **Miesiąc** pokazuje miesiące i lata nagrań. Ten filtr można łączyć z tagami gatunków.
+## Use the gallery
 
-Galeria pokazuje 10 nagrań na stronę. Przyciski **Poprzednia** i **Następna** zmieniają stronę. Przycisk **Wszystkie gatunki** usuwa filtr gatunku. Odtwarzacz przechodzi przez wszystkie pasujące nagrania w wybranej kolejności, również te na kolejnych stronach.
+The **Kolejność** field sorts recordings by date, newest first by default. Recordings from the same day are sorted by number. The **Miesiąc** field filters by month and year and can be combined with a species tag.
 
-Tytuł prowadzi do karty nagrania, a miniatura otwiera odtwarzacz. Kliknięcie lub dotknięcie obrazu przełącza widoczność sterowania. Przy co najmniej dwóch klipach gest przesunięcia w bok, przyciski i strzałki na klawiaturze przełączają nagrania.
+Each page shows up to 10 recordings. Use **Poprzednia** and **Następna** to change pages, or **Wszystkie gatunki** to clear the species filter. The player follows the selected order across all matching recordings, including those on other pages.
 
-Do podglądu lokalnego uruchom `python3 -m http.server 3000 --directory docs` i otwórz `http://localhost:3000`.
+The title links to the recording's card and the thumbnail opens the player. Click or tap the video to show or hide playback controls. When several recordings match, swipe sideways, use the navigation buttons, or press the arrow keys to switch recordings.
 
-## Testy galerii
+## Development and deployment
 
-GitHub Actions uruchamia testy po każdym wypchnięciu zmian i w pull requestach. Testy w Chromium sprawdzają filmy i miniatury, filtrowanie po tagach, linki z numerami, kopiowanie do schowka, sterowanie, gesty i automatyczne odtwarzanie.
+Write all commit messages in English.
 
-Aby uruchomić testy lokalnie, przygotuj środowisko Pythona 3.12 i przeglądarkę.
+To preview the gallery locally, run `python3 -m http.server 3000 --directory src` and open `http://localhost:3000`.
+
+To run the tests locally, set up Python 3.12 and install Chromium.
 
 ```sh
 python3 -m venv .venv
@@ -33,8 +35,12 @@ python -m pip install -r requirements-test.txt
 python -m playwright install --only-shell chromium
 ```
 
-Po każdej zmianie uruchom `python -m unittest discover -s tests -v`. Testy uruchamiają własny serwer lokalny, który udostępnia galerię pod ścieżką `/lovely-birds/`.
+Run `python -m unittest discover -s tests -v` after each change. The tests serve the gallery locally under `/lovely-birds/` and cover videos, thumbnails, filters, sorting, numbered links, clipboard copying, playback controls, gestures, and autoplay.
 
-## Wygląd
+GitHub Actions runs the tests on pushes and pull requests. After the tests pass on `main`, the workflow publishes `src/` to GitHub Pages at `/lovely-birds/`. Set the repository's Pages source to **GitHub Actions**.
 
-Paleta oraz [logo Birdfy](https://www.birdfy.com/cdn/shop/files/birdfy-logo-index.png?v=1783932655&width=190) pochodzą z motywu [strony producenta](https://www.birdfy.com/). Galeria korzysta z kroju [Poppins](https://fonts.google.com/specimen/Poppins) na [licencji SIL Open Font License](docs/assets/Poppins-OFL.txt).
+## Design and licenses
+
+The palette and logo come from the manufacturer's website. [Birdfy](https://www.birdfy.com/) · [Birdfy logo](https://www.birdfy.com/cdn/shop/files/birdfy-logo-index.png?v=1783932655&width=190)
+
+The gallery uses the Poppins typeface under the SIL Open Font License. [Poppins](https://fonts.google.com/specimen/Poppins) · [License](src/assets/Poppins-OFL.txt)
