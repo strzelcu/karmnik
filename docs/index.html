@@ -7,8 +7,8 @@
     <meta name="theme-color" content="#fffcf7">
     <title>Karmnikowe perypetie | Programista na wsi</title>
     <link rel="canonical" href="https://strzelcu.github.io/karmnik/">
-    <link rel="stylesheet" href="./style.css?v=15">
-    <script src="./gallery.js?v=15" defer></script>
+    <link rel="stylesheet" href="./style.css?v=16">
+    <script src="./gallery.js?v=16" defer></script>
   </head>
   <body>
     <header class="masthead">
@@ -33,6 +33,21 @@
 
       <section class="wrap archive" aria-label="Nagrania z karmnika">
         <div class="species-filter" hidden>
+          <div class="archive-filter-fields">
+            <label>
+              Kolejność
+              <select class="archive-sort">
+                <option value="newest">Od najnowszych</option>
+                <option value="oldest">Od najstarszych</option>
+              </select>
+            </label>
+            <label>
+              Miesiąc
+              <select class="archive-month">
+                <option value="">Wszystkie miesiące</option>
+              </select>
+            </label>
+          </div>
           <div class="species-filter-options" role="group" aria-label="Filtruj filmy według tagu">
             <button type="button" class="species-tag" data-species="">Wszystkie gatunki</button>
           </div>
@@ -20269,9 +20284,9 @@
         </article>
       </section>
       <nav class="wrap archive-pagination" aria-label="Strony nagrań" hidden>
-        <button type="button" class="species-tag archive-newer">Poprzednia</button>
+        <button type="button" class="species-tag archive-previous">Poprzednia</button>
         <span class="archive-range"></span>
-        <button type="button" class="species-tag archive-older">Następna</button>
+        <button type="button" class="species-tag archive-next">Następna</button>
       </nav>
     </main>
 
@@ -20341,7 +20356,7 @@
       </div>
       <p class="viewer-gesture-hint">
         Dotknij lub kliknij obraz, aby pokazać albo ukryć sterowanie.
-        <span class="viewer-swipe-hint" hidden>Przesuń w prawo, aby przejść do wyższego numeru, lub w lewo, aby przejść do niższego.</span>
+        <span class="viewer-swipe-hint" hidden>Przesuń w lewo do następnego filmu lub w prawo do poprzedniego.</span>
       </p>
     </dialog>
   </body>

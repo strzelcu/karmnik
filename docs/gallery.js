@@ -2,10 +2,10 @@ const viewer = document.querySelector('#viewer')
 
 if (typeof viewer.showModal === 'function') {
   const archive = document.querySelector('.archive')
-  const cards = Array.from(archive.querySelectorAll('.recording'))
-  const recordings = cards.map((card) => {
+  const recordings = Array.from(archive.querySelectorAll('.recording'), (card) => {
     const link = card.querySelector('.recording-open')
     const number = Number(link.id)
+    const date = card.querySelector('time')
     return {
       card,
       link,
@@ -14,24 +14,30 @@ if (typeof viewer.showModal === 'function') {
       copyButton: card.querySelector('.recording-copy'),
       copyStatus: card.querySelector('.recording-copy-status'),
       poster: card.querySelector('img'),
-      date: card.querySelector('time'),
+      date,
+      month: date.dateTime.slice(0, 7),
       title: card.querySelector('h2').textContent.trim(),
       species: Array.from(card.querySelectorAll('.species-tag'), (tag) => tag.dataset.species),
     }
-  }).sort((first, second) => second.number - first.number)
-
-  if (recordings.some(({ card }, index) => card !== cards[index])) {
-    archive.append(...recordings.map(({ card }) => card))
-  }
+  })
 
   const speciesFilter = archive.querySelector('.species-filter')
   const filterOptions = speciesFilter.querySelector('.species-filter-options')
   const filterStatus = speciesFilter.querySelector('.species-filter-status')
+  const sortSelect = speciesFilter.querySelector('.archive-sort')
+  const monthSelect = speciesFilter.querySelector('.archive-month')
   const pagination = document.querySelector('.archive-pagination')
-  const newer = pagination.querySelector('.archive-newer')
-  const older = pagination.querySelector('.archive-older')
+  const previousPage = pagination.querySelector('.archive-previous')
+  const nextPage = pagination.querySelector('.archive-next')
   const range = pagination.querySelector('.archive-range')
   const pageSize = 10
+
+  const months = [...new Set(recordings.map(({ month }) => month))].sort().reverse()
+  const monthFormat = new Intl.DateTimeFormat('pl-PL', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  for (const month of months) {
+    const label = monthFormat.format(new Date(`${month}-01T00:00:00Z`))
+    monthSelect.add(new Option(label, month))
+  }
 
   const cardTags = Array.from(archive.querySelectorAll('.recording-tags .species-tag'))
   const speciesNames = new Map(cardTags.map((tag) => [tag.dataset.species, tag.textContent.trim()]))
@@ -65,6 +71,7 @@ if (typeof viewer.showModal === 'function') {
   const viewerCopyStatus = viewerCopyRow.querySelector('.viewer-copy-status')
   const swipeHint = viewer.querySelector('.viewer-swipe-hint')
   let matchingRecordings = recordings
+  let selectedSpecies = ''
   let page = 0
   let activeRecording
   let gestureStart
@@ -82,19 +89,32 @@ if (typeof viewer.showModal === 'function') {
     range.textContent = pageRange
     filterStatus.textContent = count ? `Filmy ${pageRange}` : 'Brak filmów dla wybranych filtrów.'
     pagination.hidden = count <= pageSize
-    newer.disabled = page === 0
-    older.disabled = end === count
+    previousPage.disabled = page === 0
+    nextPage.disabled = end === count
   }
 
-  function filterRecordings(species) {
+  function filterRecordings() {
     page = 0
-    matchingRecordings = recordings.filter((recording) => !species || recording.species.includes(species))
+    const month = monthSelect.value
+    matchingRecordings = recordings.filter((recording) =>
+      (!month || recording.month === month) &&
+      (!selectedSpecies || recording.species.includes(selectedSpecies))
+    )
     for (const button of speciesButtons) {
-      button.setAttribute('aria-pressed', String(button.dataset.species === species))
+      button.setAttribute('aria-pressed', String(button.dataset.species === selectedSpecies))
     }
     navigation.hidden = matchingRecordings.length < 2
     swipeHint.hidden = navigation.hidden
     renderPage()
+  }
+
+  function sortRecordings() {
+    const direction = sortSelect.value === 'oldest' ? 1 : -1
+    recordings.sort((first, second) => direction * (
+      first.date.dateTime.localeCompare(second.date.dateTime) || first.number - second.number
+    ))
+    archive.append(...recordings.map(({ card }) => card))
+    filterRecordings()
   }
 
   function changePage(offset) {
@@ -104,20 +124,22 @@ if (typeof viewer.showModal === 'function') {
     speciesFilter.scrollIntoView({ block: 'start' })
   }
 
-  newer.addEventListener('click', () => changePage(-1))
-  older.addEventListener('click', () => changePage(1))
+  previousPage.addEventListener('click', () => changePage(-1))
+  nextPage.addEventListener('click', () => changePage(1))
+  sortSelect.addEventListener('change', sortRecordings)
+  monthSelect.addEventListener('change', filterRecordings)
 
   archive.addEventListener('click', (event) => {
     const tag = event.target.closest('.species-tag')
     if (!tag) return
-    const { species } = tag.dataset
-    filterRecordings(species)
+    selectedSpecies = tag.dataset.species
+    filterRecordings()
     if (filterOptions.contains(tag)) return
-    filterButtons.get(species).focus({ preventScroll: true })
+    filterButtons.get(selectedSpecies).focus({ preventScroll: true })
     speciesFilter.scrollIntoView({ block: 'start' })
   })
 
-  filterRecordings('')
+  sortRecordings()
   speciesFilter.hidden = false
   for (const group of archive.querySelectorAll('.recording-tags')) group.hidden = false
 
@@ -235,7 +257,11 @@ if (typeof viewer.showModal === 'function') {
   }
 
   function revealRecording(recording) {
-    if (!matchingRecordings.includes(recording)) filterRecordings('')
+    if (!matchingRecordings.includes(recording)) {
+      if (monthSelect.value !== recording.month) monthSelect.value = ''
+      if (!recording.species.includes(selectedSpecies)) selectedSpecies = ''
+      filterRecordings()
+    }
     page = Math.floor(matchingRecordings.indexOf(recording) / pageSize)
     renderPage()
   }

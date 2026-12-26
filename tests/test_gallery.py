@@ -110,6 +110,7 @@ class GalleryTests(unittest.TestCase):
                 id: card.id,
                 title: card.querySelector('h2').textContent.trim(),
                 number: card.querySelector('.recording-number').hash,
+                date: card.querySelector('time').dateTime,
                 source: card.querySelector('.recording-open').href,
                 tags: Array.from(card.querySelectorAll('.recording-tags .species-tag'),
                     tag => tag.textContent.trim())
@@ -177,7 +178,7 @@ class GalleryTests(unittest.TestCase):
             }))"""
         )
 
-    def test_gallery_and_player_sort_by_film_number(self):
+    def test_gallery_and_player_sort_by_date_and_break_ties_by_film_number(self):
         page = self.new_page()
         page.add_init_script(
             """document.addEventListener('readystatechange', () => {
@@ -188,15 +189,96 @@ class GalleryTests(unittest.TestCase):
             })"""
         )
         page.goto(self.gallery_url)
-        recordings = self.recordings(page)
-        numbers = [int(recording["number"].removeprefix("#")) for recording in recordings]
-        self.assertEqual(numbers, sorted(numbers, reverse=True))
+        oldest_first = sorted(
+            self.recordings(page),
+            key=lambda recording: (recording["date"], int(recording["number"][1:])),
+        )
+        newest_first = oldest_first[::-1]
+        order = page.get_by_role("combobox", name="Kolejność", exact=True)
+        visible = page.locator(".recording:visible")
+        expect(order).to_have_value("newest")
+        self.assertEqual(self.recordings(page), newest_first)
 
-        first, second = recordings[:2]
-        page.locator(".recording-open").first.click()
-        self.expect_recording(page, first)
+        for value, expected in [("oldest", oldest_first), ("newest", newest_first)]:
+            with self.subTest(order=value):
+                page.get_by_role("button", name="Następna", exact=True).click()
+                order.select_option(value)
+                self.assertEqual(self.recordings(page), expected)
+                expect(visible.locator(".recording-number")).to_have_text(
+                    [recording["number"] for recording in expected[:10]]
+                )
+                expect(page.get_by_role("button", name="Poprzednia", exact=True)).to_be_disabled()
+                visible.locator(".recording-open").first.click()
+                self.expect_recording(page, expected[0])
+                page.get_by_role("button", name="Następne nagranie").click()
+                self.expect_recording(page, expected[1])
+                page.get_by_role("button", name="Zamknij nagranie").click()
+
+    def test_month_filter_combines_with_species_sorting_and_pagination(self):
+        page = self.new_page()
+        page.goto(self.gallery_url)
+        recordings = self.recordings(page)
+        months = sorted({recording["date"][:7] for recording in recordings}, reverse=True)
+        month = page.get_by_role("combobox", name="Miesiąc", exact=True)
+        order = page.get_by_role("combobox", name="Kolejność", exact=True)
+        visible = page.locator(".recording:visible")
+        numbers = visible.locator(".recording-number")
+        month_values = month.locator("option").evaluate_all("options => options.map(option => option.value)")
+        self.assertEqual(month_values, ["", *months])
+        expect(month.locator('option[value="2025-05"]')).to_have_text("maj 2025")
+
+        month.select_option("2025-05")
+        may = [recording for recording in recordings if recording["date"].startswith("2025-05-")]
+        expect(numbers).to_have_text([recording["number"] for recording in may[:10]])
+        page.get_by_role("button", name="Następna", exact=True).click()
+        expect(numbers).to_have_text([recording["number"] for recording in may[10:20]])
+
+        filters = page.get_by_role("group", name="Filtruj filmy według tagu")
+        filters.get_by_role("button", name="Sikora bogatka", exact=True).click()
+        tits = [recording for recording in may if "Sikora bogatka" in recording["tags"]]
+        expect(numbers).to_have_text([recording["number"] for recording in tits[:10]])
+        order.select_option("oldest")
+        oldest_tits = tits[::-1]
+        expect(month).to_have_value("2025-05")
+        expect(filters.get_by_role("button", name="Sikora bogatka", pressed=True)).to_be_visible()
+        expect(numbers).to_have_text([recording["number"] for recording in oldest_tits[:10]])
+
+        visible.locator(".recording-open").first.click()
+        self.expect_recording(page, oldest_tits[0])
         page.get_by_role("button", name="Następne nagranie").click()
-        self.expect_recording(page, second)
+        self.expect_recording(page, oldest_tits[1])
+        page.get_by_role("button", name="Zamknij nagranie").click()
+        month.select_option("")
+        all_tits = [
+            recording["number"] for recording in reversed(recordings) if "Sikora bogatka" in recording["tags"]
+        ]
+        expect(numbers).to_have_text(all_tits[:10])
+
+    def test_numbered_link_can_open_a_recording_outside_the_selected_month(self):
+        page = self.new_page()
+        page.goto(self.gallery_url)
+        recordings = self.recordings(page)
+        redstarts = [recording for recording in recordings if "Kopciuszek" in recording["tags"]]
+        months_without_redstarts = {recording["date"][:7] for recording in recordings} - {
+            recording["date"][:7] for recording in redstarts
+        }
+        month = page.get_by_role("combobox", name="Miesiąc", exact=True)
+        month.select_option(max(months_without_redstarts))
+        filters = page.get_by_role("group", name="Filtruj filmy według tagu")
+        filters.get_by_role("button", name="Kopciuszek", exact=True).click()
+        expect(page.locator(".recording:visible")).to_have_count(0)
+        expect(page.locator(".species-filter-status")).to_have_text("Brak filmów dla wybranych filtrów.")
+        expect(page.locator(".archive-pagination")).to_be_hidden()
+
+        recording = redstarts[0]
+        page.goto(self.gallery_url + recording["number"])
+        self.expect_recording(page, recording)
+        page.get_by_role("button", name="Zamknij nagranie").click()
+        expect(month).to_have_value("")
+        expect(filters.get_by_role("button", name="Kopciuszek", pressed=True)).to_be_visible()
+        expect(page.locator(".recording:visible .recording-number")).to_have_text(
+            [recording["number"] for recording in redstarts[:10]]
+        )
 
     def test_species_tags_filter_and_restore_gallery(self):
         page = self.new_page()
@@ -357,6 +439,13 @@ class GalleryTests(unittest.TestCase):
         copy_button.tap()
         expect(status).to_have_text("Skopiowano link.")
         self.assertEqual(page.evaluate("navigator.clipboard.readText()"), first_address)
+        row_bounds = copy_row.bounding_box()
+        button_bounds = copy_button.bounding_box()
+        self.assertAlmostEqual(
+            button_bounds["x"] + button_bounds["width"] / 2,
+            row_bounds["x"] + row_bounds["width"] / 2,
+            delta=1,
+        )
 
         page.get_by_role("button", name="Następne nagranie").tap()
         self.expect_recording(page, second)

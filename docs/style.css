@@ -81,7 +81,7 @@ a {
   text-underline-offset: 0.21em;
 }
 
-:where(a, button, video):focus-visible {
+:where(a, button, select, video):focus-visible {
   outline: 3px solid var(--deep-teal);
   outline-offset: 4px;
 }
@@ -175,6 +175,35 @@ a {
   background: var(--paper);
   box-shadow: 0 0.5rem 1.75rem #042e3312;
   scroll-margin-block-start: 1rem;
+}
+
+.archive-filter-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.25rem), 1fr));
+  gap: 0.6rem 0.75rem;
+  max-inline-size: 24rem;
+  margin-block-end: 0.9rem;
+}
+
+.archive-filter-fields label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--deep-teal);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.archive-filter-fields select {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
 }
 
 .species-filter-options,
@@ -320,8 +349,7 @@ a {
 }
 
 .recording-links,
-.recording-copy-row,
-.viewer-copy-row:not([hidden]) {
+.recording-copy-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -633,6 +661,12 @@ html:has(.viewer[open]) {
 .viewer-copy-row {
   padding: 0.6rem clamp(0.75rem, 4vw, 1.5rem) 0;
   font-size: 0.85rem;
+}
+
+.viewer-copy-row:not([hidden]) {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
 }
 
 .viewer-navigation:not([hidden]) + .viewer-copy-row {
