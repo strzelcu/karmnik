@@ -1,4 +1,4 @@
-# Do zrobienia
+# To do
 
-- [x] **Tagi ptaków.** Każdy film ma mieć tag z nazwą ptaka. Kliknięcie tagu pokazuje wszystkie filmy oznaczone tym tagiem.
-- [ ] **Gest przejścia do następnego filmu.** Gest „następny film” w odtwarzaczu uruchamia dostępny film o najbliższym wyższym numerze. Przykładowo z #10 przechodzi do #11.
+- [x] **Bird species tags.** Tag each recording with the species it shows. Selecting a tag shows all recordings with that tag.
+- [ ] **Swipe to the next higher recording number.** The next-recording gesture should open the available recording with the closest higher number. For example, `#10` advances to `#11` when both are available.

@@ -196,6 +196,11 @@ class GalleryTests(unittest.TestCase):
             self.recordings(page),
             key=lambda recording: (recording["date"], int(recording["number"][1:])),
         )
+        self.assertEqual(
+            [recording["number"] for recording in oldest_first],
+            [f"#{number}" for number in range(1, len(oldest_first) + 1)],
+            "Recording numbers must be contiguous in date order",
+        )
         newest_first = oldest_first[::-1]
         order = page.get_by_role("combobox", name="Kolejność", exact=True)
         visible = page.locator(".recording:visible")
@@ -289,7 +294,9 @@ class GalleryTests(unittest.TestCase):
         recordings = self.recordings(page)
         filters = page.get_by_role("group", name="Filtruj filmy według tagu")
         visible_numbers = page.locator(".recording:visible .recording-number")
-        mixed_recording = next(recording for recording in recordings if recording["number"] == "#95")
+        mixed_recording = next(
+            recording for recording in recordings if recording["tags"] == ["Sikora bogatka", "Mazurek"]
+        )
         page.goto(f"{self.gallery_url}#{mixed_recording['id']}")
         mixed = page.locator(f"article[id='{mixed_recording['id']}']")
         expect(mixed).to_be_visible()
