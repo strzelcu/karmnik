@@ -146,6 +146,7 @@ class GalleryTests(unittest.TestCase):
         expect(page.locator(".brand")).to_have_js_property("href", self.gallery_url)
         footer_brand = page.locator('.site-footer a[href="https://strzelcu.github.io/"]')
         expect(footer_brand).to_have_text("PROGRAMISTA NA WSI")
+        expect(footer_brand).to_have_css("font-weight", "700")
         expect(footer_brand).to_have_css("text-decoration-line", "none")
         expect(footer_brand).to_be_visible()
         birdfy = page.locator('.site-footer a[href^="https://www.birdfy.com/"]')

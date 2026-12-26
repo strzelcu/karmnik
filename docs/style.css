@@ -440,7 +440,8 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
-  font-size: 1rem;
+  color: #4c677d;
+  font: 700 1rem/1.5 Arial, Helvetica, sans-serif;
   text-decoration: none;
 }
 
