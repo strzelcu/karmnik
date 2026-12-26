@@ -297,6 +297,7 @@ class GalleryTests(unittest.TestCase):
         expect(page.get_by_role("dialog")).to_be_visible()
         expect(page.locator(".viewer-navigation")).to_be_hidden()
         expect(page.locator(".viewer-swipe-hint")).to_be_hidden()
+        expect(page.get_by_role("button", name="Kopiuj link", exact=True)).to_be_visible()
 
     def test_numbered_links_play_their_recordings(self):
         page = self.new_page()
@@ -338,6 +339,36 @@ class GalleryTests(unittest.TestCase):
         page.goto(f"{self.gallery_url}#{recording['id']}")
         expect(page.locator("#viewer")).to_be_hidden()
 
+    def test_player_copies_link_to_the_current_recording(self):
+        page = self.new_page(
+            viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+            permissions=["clipboard-read", "clipboard-write"],
+        )
+        page.goto(self.gallery_url)
+        first, second = self.recordings(page)[:2]
+        first_address = self.gallery_url + first["number"]
+        page.goto(first_address)
+        self.expect_recording(page, first)
+
+        copy_row = page.locator(".viewer-copy-row")
+        copy_button = copy_row.get_by_role("button", name="Kopiuj link", exact=True)
+        status = copy_row.get_by_role("status")
+        expect(page.locator(".viewer-controls")).to_be_hidden()
+        copy_button.tap()
+        expect(status).to_have_text("Skopiowano link.")
+        self.assertEqual(page.evaluate("navigator.clipboard.readText()"), first_address)
+
+        page.get_by_role("button", name="Następne nagranie").tap()
+        self.expect_recording(page, second)
+        expect(status).to_be_empty()
+        copy_button.tap()
+        expect(status).to_have_text("Skopiowano link.")
+        address = page.evaluate("navigator.clipboard.readText()")
+        self.assertEqual(address, self.gallery_url + second["number"])
+        expect(page).to_have_url(first_address)
+        page.goto(address)
+        self.expect_recording(page, second)
+
     def test_copy_link_offers_manual_copy_when_clipboard_is_unavailable(self):
         page = self.new_page()
         page.add_init_script(
@@ -346,7 +377,8 @@ class GalleryTests(unittest.TestCase):
             })"""
         )
         page.goto(self.gallery_url)
-        number = self.recordings(page)[0]["number"]
+        first, second = self.recordings(page)[:2]
+        number = first["number"]
         prompts = []
 
         def capture_prompt(dialog):
@@ -355,7 +387,13 @@ class GalleryTests(unittest.TestCase):
 
         page.on("dialog", capture_prompt)
         page.get_by_role("button", name=f"Kopiuj link do filmu {number}", exact=True).click()
-        self.assertEqual(prompts, [("prompt", self.gallery_url + number)])
+        page.locator(".recording-open").first.click()
+        page.get_by_role("button", name="Następne nagranie").click()
+        page.get_by_role("dialog").get_by_role("button", name="Kopiuj link", exact=True).click()
+        self.assertEqual(prompts, [
+            ("prompt", self.gallery_url + number),
+            ("prompt", self.gallery_url + second["number"]),
+        ])
 
     def test_custom_playback_controls(self):
         page = self.new_page()

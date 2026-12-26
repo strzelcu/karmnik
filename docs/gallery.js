@@ -60,6 +60,9 @@ if (typeof viewer.showModal === 'function') {
   const time = viewer.querySelector('.viewer-time')
   const navigation = viewer.querySelector('.viewer-navigation')
   const numberLabel = viewer.querySelector('.viewer-position')
+  const viewerCopyRow = viewer.querySelector('.viewer-copy-row')
+  const viewerCopyButton = viewerCopyRow.querySelector('.viewer-copy')
+  const viewerCopyStatus = viewerCopyRow.querySelector('.viewer-copy-status')
   const swipeHint = viewer.querySelector('.viewer-swipe-hint')
   let matchingRecordings = recordings
   let page = 0
@@ -210,6 +213,8 @@ if (typeof viewer.showModal === 'function') {
       : recording.title
     date.textContent = recording.date.textContent
     numberLabel.textContent = recording.number ? `#${recording.number}` : ''
+    viewerCopyRow.hidden = !recording.numberLink
+    viewerCopyStatus.textContent = ''
 
     video.pause()
     video.poster = recording.poster.currentSrc || recording.poster.src
@@ -251,6 +256,17 @@ if (typeof viewer.showModal === 'function') {
     }
   }
 
+  async function copyRecordingLink(address, status, isCurrent = () => true) {
+    status.textContent = ''
+    try {
+      await navigator.clipboard.writeText(address)
+    } catch {
+      if (isCurrent()) window.prompt('Skopiuj link do filmu', address)
+      return
+    }
+    if (isCurrent()) status.textContent = 'Skopiowano link.'
+  }
+
   for (const recording of recordings) {
     const { link, numberLink, copyButton, copyStatus } = recording
     for (const trigger of [link, numberLink].filter(Boolean)) {
@@ -268,16 +284,18 @@ if (typeof viewer.showModal === 'function') {
     if (!numberLink || !copyButton || !copyStatus) continue
     copyButton.setAttribute('aria-label', `Kopiuj link do filmu ${numberLink.textContent.trim()}`)
     copyButton.hidden = false
-    copyButton.addEventListener('click', async () => {
-      copyStatus.textContent = ''
-      try {
-        await navigator.clipboard.writeText(numberLink.href)
-        copyStatus.textContent = 'Skopiowano link.'
-      } catch {
-        window.prompt('Skopiuj link do filmu', numberLink.href)
-      }
-    })
+    copyButton.addEventListener('click', () => copyRecordingLink(numberLink.href, copyStatus))
   }
+
+  viewerCopyButton.addEventListener('click', () => {
+    const recording = activeRecording
+    if (!recording?.numberLink) return
+    copyRecordingLink(
+      recording.numberLink.href,
+      viewerCopyStatus,
+      () => viewer.open && activeRecording === recording,
+    )
+  })
 
   viewer.querySelector('.viewer-previous').addEventListener('click', () => moveRecording(-1))
   viewer.querySelector('.viewer-next').addEventListener('click', () => moveRecording(1))
